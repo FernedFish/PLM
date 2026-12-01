@@ -1,8 +1,23 @@
+import javafx.application.Application;
+import javafx.scene.Scene;
+import javafx.stage.Stage;
+import view.LoginView;
+
 import backend.Inventory;
 import backend.quarter.QuarterPeriod;
 import java.util.List;
 
-public class Main {
+public class Main extends Application{
+    
+    @Override
+    public void start(Stage stage){
+        //temporary screen ratio
+        Scene scene = new Scene(new LoginView().getView, 900, 600);
+        stage.setTitle("Planadong Magsasaka");
+        stage.setScene(scene);
+        stage.show();
+    }
+
     public static void main(String[] args) {
         QuarterPeriod current = QuarterPeriod.current();
         String quarter = current.getLabel();
