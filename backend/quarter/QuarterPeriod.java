@@ -7,7 +7,7 @@ public record QuarterPeriod(int year, Quarter quarter) {
             throw new IllegalArgumentException("Quarter is required.");
         }
     }
-    public static void QuarterPeriod from(LocalDate, date) {
+    public static QuarterPeriod from(LocalDate date) {
         if (date == null) {
             throw new IllegalArgumentException("Date is required.");
         }
