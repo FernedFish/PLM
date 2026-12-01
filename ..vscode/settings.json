@@ -1,0 +1,8 @@
+{
+    "java.project.sourcePaths": [
+        "."
+    ],
+    "java.project.referencedLibraries": [
+        "C:/Users/Acer/Desktop/JAVA_FX/javafx-sdk-27.0.1.1/lib/**/*.jar"
+    ]
+}

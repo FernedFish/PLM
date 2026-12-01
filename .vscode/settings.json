@@ -1,0 +1,19 @@
+{
+    "java.project.sourcePaths": [
+        "."
+    ],
+    "java.project.referencedLibraries": [
+        "c:\\Users\\Acer\\Desktop\\JAVA_FX\\javafx-sdk-27.0.1.1\\lib\\javafx.base - Copy.jar",
+        "c:\\Users\\Acer\\Desktop\\JAVA_FX\\javafx-sdk-27.0.1.1\\lib\\javafx.base.jar",
+        "c:\\Users\\Acer\\Desktop\\JAVA_FX\\javafx-sdk-27.0.1.1\\lib\\javafx.controls.jar",
+        "c:\\Users\\Acer\\Desktop\\JAVA_FX\\javafx-sdk-27.0.1.1\\lib\\javafx.fxml.jar",
+        "c:\\Users\\Acer\\Desktop\\JAVA_FX\\javafx-sdk-27.0.1.1\\lib\\javafx.graphics.jar",
+        "c:\\Users\\Acer\\Desktop\\JAVA_FX\\javafx-sdk-27.0.1.1\\lib\\javafx.media.jar",
+        "c:\\Users\\Acer\\Desktop\\JAVA_FX\\javafx-sdk-27.0.1.1\\lib\\javafx.swing.jar",
+        "c:\\Users\\Acer\\Desktop\\JAVA_FX\\javafx-sdk-27.0.1.1\\lib\\javafx.web.jar",
+        "c:\\Users\\Acer\\Desktop\\JAVA_FX\\javafx-sdk-27.0.1.1\\lib\\javafx-swt.jar",
+        "c:\\Users\\Acer\\Desktop\\JAVA_FX\\javafx-sdk-27.0.1.1\\lib\\jdk.jsobject.jar",
+        "c:\\Users\\Acer\\Desktop\\JAVA_FX\\javafx-sdk-27.0.1.1\\lib\\jfx.incubator.input.jar",
+        "c:\\Users\\Acer\\Desktop\\JAVA_FX\\javafx-sdk-27.0.1.1\\lib\\jfx.incubator.richtext.jar"
+    ]
+}
