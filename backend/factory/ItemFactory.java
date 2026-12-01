@@ -15,7 +15,7 @@ public final class ItemFactory {
     }
 
     public InventoryItem createMaterial(String materialName, int startingQuantity) {
-        return create(new ItemDescriptor(materialName, ItemType.Material), startingQuantity);
+        return create(new ItemDescriptor(materialName, ItemType.MATERIAL), startingQuantity);
     }
 
     public InventoryItem create(ItemDescriptor descriptor, int startingQuantity) {
