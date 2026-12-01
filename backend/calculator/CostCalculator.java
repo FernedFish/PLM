@@ -16,11 +16,19 @@ public final class CostCalculator {
         double costPerUnit = budget.totalCost() / budget.maximumInventory();
         double expectedRevenue = sellingPrice * expectedYield;
         double expectedProfit = expectedRevenue - budget.totalCost();
-        double breakEvenYield = sellingPrice == 0 ? Double.POSITIVE_INFINITY : budget.totalCost() / sellingPrice;
+        double breakEvenPrice = costPerUnit;
+        double breakEvenYield = sellingPrice == 0 
+                                ? Double.POSITIVE_INFINITY 
+                                : budget.totalCost() / sellingPrice;
 
         return new CalculationResult(
-            budget.cropName(), budget.totalCost(), expectedRevenue, expectedProfit,
-            costPerUnit, costPerUnit, breakEvenYield
+            budget.cropName(), 
+            budget.totalCost(), 
+            expectedRevenue, 
+            expectedProfit,
+            costPerUnit, 
+            costPerUnit, 
+            breakEvenYield
         );
     }
 }
