@@ -2,7 +2,7 @@
 
 # PLM
 
-***Planadong Magsasaka: is an all-in-one digital companion built for farmers who work hard but often struggle to know whether their effort is actually paying off.***
+***Planadong Magsasaka: an all-in-one digital companion built for farmers who work hard but often struggle to know whether their effort is actually paying off.***
 
 </div>
 
