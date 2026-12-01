@@ -1,13 +1,20 @@
+import backend.Inventory;
+import backend.quarter.QuarterPeriod;
+import java.util.List;
 
 public class Main {
-    public static void main(String[] args){
+    public static void main(String[] args) {
+        QuarterPeriod current = QuarterPeriod.current();
+        String quarter = current.getLabel();
+        System.out.println("Current quarter: " + quarter);
 
-        
-        System.out.println("ronzel present here");
-        // add inventory
+        new Inventory("Rice", 55, "kg", 200, quarter).write();
+        new Inventory("Corn", 30, "kg", 150, quarter).write();
+        new Inventory("Tomato", 80, "lbs", 40, quarter).write();
 
-        // add observer
-
-        // add services
+        List<Inventory> items = Inventory.read();
+        for (Inventory item : items) {
+            System.out.println(item);
+        }
     }
 }
