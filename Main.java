@@ -8,7 +8,7 @@ import backend.quarter.QuarterPeriod;
 import java.util.List;
 
 public class Main extends Application{
-    
+
     @Override
     public void start(Stage stage){
         //temporary screen ratio
@@ -19,6 +19,11 @@ public class Main extends Application{
     }
 
     public static void main(String[] args) {
+        launch(args)
+
+        // temporary comment
+        // need to try if app launches
+        /*
         QuarterPeriod current = QuarterPeriod.current();
         String quarter = current.getLabel();
         System.out.println("Current quarter: " + quarter);
@@ -30,6 +35,8 @@ public class Main extends Application{
         List<Inventory> items = Inventory.read();
         for (Inventory item : items) {
             System.out.println(item);
+
+         */
         }
     }
 }
