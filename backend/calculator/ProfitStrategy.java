@@ -1,4 +1,5 @@
+package backend.calculator;
+
 public interface ProfitStrategy {
-    double computeProfit(double grossRevenue, int quantity);
-    String name();
+    double getSellingPrice(CropBudget budget);
 }
