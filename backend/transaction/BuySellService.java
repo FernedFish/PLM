@@ -1,5 +1,6 @@
 package backend.transaction;
 
+import backend.factory.ItemFactory;
 import backend.inventory.InventoryItem;
 import backend.inventory.ItemType;
 
@@ -14,15 +15,29 @@ public final class BuySellService {
 
     private final Map<String, InventoryItem> inventory = new LinkedHashMap<>();
     private final List<StockTransaction> transactions = new ArrayList<>();
+    private final ItemFactory factory = new ItemFactory();   // ← NEW
 
-    // Updated to match your InventoryItem's constructor
+    // ---- Creation (now routed through ItemFactory) ----
+
     public void addCrop(String cropName, int startingQuantity, double price) {
         String key = keyFor(cropName);
         if (inventory.containsKey(key)) {
             throw new IllegalArgumentException("Crop already exists: " + cropName);
         }
-        inventory.put(key, new InventoryItem(cropName, ItemType.CROP, startingQuantity, price));
+        InventoryItem item = factory.createCrop(cropName, startingQuantity, price);
+        inventory.put(key, item);
     }
+
+    public void addMaterial(String materialName, int startingQuantity, double price) {
+        String key = keyFor(materialName);
+        if (inventory.containsKey(key)) {
+            throw new IllegalArgumentException("Material already exists: " + materialName);
+        }
+        InventoryItem item = factory.createMaterial(materialName, startingQuantity, price);
+        inventory.put(key, item);
+    }
+
+    // ---- Buy / Sell (unchanged logic) ----
 
     public StockTransaction buy(String cropName, int quantity, double unitPrice) {
         return record(cropName, TransactionType.BUY, quantity, unitPrice);
@@ -31,6 +46,8 @@ public final class BuySellService {
     public StockTransaction sell(String cropName, int quantity, double unitPrice) {
         return record(cropName, TransactionType.SELL, quantity, unitPrice);
     }
+
+    // ---- Read helpers ----
 
     public InventoryItem getInventoryItem(String cropName) {
         InventoryItem item = inventory.get(keyFor(cropName));
@@ -48,23 +65,21 @@ public final class BuySellService {
         return Collections.unmodifiableList(transactions);
     }
 
+    // ---- Internal ----
+
     private StockTransaction record(String cropName, TransactionType type,
                                     int quantity, double unitPrice) {
         InventoryItem item = getInventoryItem(cropName);
 
         if (type == TransactionType.BUY) {
             item.addStock(quantity);
+            item.setPrice(unitPrice);   // latest buy price becomes stored price
         } else {
             item.removeStock(quantity);
         }
 
-        // Optional: update stored price to latest unit price on BUY
-        if (type == TransactionType.BUY) {
-            item.setPrice(unitPrice);
-        }
-
         StockTransaction txn = new StockTransaction(
-                item.getName(),   // ← fixed: was getCropName()
+                item.getName(),
                 type,
                 quantity,
                 unitPrice,
