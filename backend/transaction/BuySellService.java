@@ -1,6 +1,8 @@
 package backend.transaction;
 
 import backend.inventory.InventoryItem;
+import backend.inventory.ItemType;
+
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -8,20 +10,18 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * Coordinates inventory changes and keeps an in-memory audit trail. Replace
- * the collections with repository calls when persistent storage is introduced.
- */
 public final class BuySellService {
+
     private final Map<String, InventoryItem> inventory = new LinkedHashMap<>();
     private final List<StockTransaction> transactions = new ArrayList<>();
 
-    public void addCrop(String cropName, int startingQuantity) {
+    // Updated to match your InventoryItem's constructor
+    public void addCrop(String cropName, int startingQuantity, double price) {
         String key = keyFor(cropName);
         if (inventory.containsKey(key)) {
             throw new IllegalArgumentException("Crop already exists: " + cropName);
         }
-        inventory.put(key, new InventoryItem(cropName, startingQuantity));
+        inventory.put(key, new InventoryItem(cropName, ItemType.CROP, startingQuantity, price));
     }
 
     public StockTransaction buy(String cropName, int quantity, double unitPrice) {
@@ -40,22 +40,38 @@ public final class BuySellService {
         return item;
     }
 
+    public List<InventoryItem> getAllItems() {
+        return new ArrayList<>(inventory.values());
+    }
+
     public List<StockTransaction> getTransactions() {
         return Collections.unmodifiableList(transactions);
     }
 
-    private StockTransaction record(String cropName, TransactionType type, int quantity, double unitPrice) {
+    private StockTransaction record(String cropName, TransactionType type,
+                                    int quantity, double unitPrice) {
         InventoryItem item = getInventoryItem(cropName);
+
         if (type == TransactionType.BUY) {
             item.addStock(quantity);
         } else {
             item.removeStock(quantity);
         }
-        StockTransaction transaction = new StockTransaction(
-            item.getCropName(), type, quantity, unitPrice, LocalDateTime.now()
+
+        // Optional: update stored price to latest unit price on BUY
+        if (type == TransactionType.BUY) {
+            item.setPrice(unitPrice);
+        }
+
+        StockTransaction txn = new StockTransaction(
+                item.getName(),   // ← fixed: was getCropName()
+                type,
+                quantity,
+                unitPrice,
+                LocalDateTime.now()
         );
-        transactions.add(transaction);
-        return transaction;
+        transactions.add(txn);
+        return txn;
     }
 
     private static String keyFor(String cropName) {
