@@ -2,13 +2,12 @@ package backend.transaction;
 
 import backend.inventory.InventoryItem;
 import backend.inventory.ItemType;
-import backend.time.QuarterPeriod;
+import backend.time.Quarter;
 
 import java.util.*;
 
 public class CropTrend {
 
-    // Prints: all-time performance, quarterly sales, and next-season recommendation.
     public static void showCropTrend(List<InventoryItem> inventory,
                                      List<StockTransaction> transactions) {
 
@@ -23,7 +22,6 @@ public class CropTrend {
             return;
         }
 
-        // Aggregate sold / bought / revenue from the transaction log.
         Map<String, Integer> soldAll = new HashMap<>();
         Map<String, Integer> boughtAll = new HashMap<>();
         Map<String, Double> revenueAll = new HashMap<>();
@@ -43,8 +41,6 @@ public class CropTrend {
             String key = crop.getName().toLowerCase();
             int sold = soldAll.getOrDefault(key, 0);
             int bought = boughtAll.getOrDefault(key, 0);
-
-            // Total units ever held = starting batch + restocks
             int totalAvailable = crop.getStartingQuantity() + bought;
 
             double ratio = totalAvailable == 0 ? 0.0
@@ -85,21 +81,25 @@ public class CropTrend {
         System.out.println();
     }
 
-    // Groups SELL transactions by quarter and prints a Quarter x Crop grid.
     private static void printQuarterlyBreakdown(List<StockTransaction> transactions) {
         if (transactions.isEmpty()) return;
 
-        // TreeMap keeps quarters in chronological order.
-        Map<QuarterPeriod, Map<String, Integer>> soldByQuarter = new TreeMap<>(
-                Comparator.comparingInt(QuarterPeriod::year)
-                        .thenComparing(QuarterPeriod::quarter)
+        // Use Quarter enum directly — Q1 → Q4 order via ordinal
+        Map<Quarter, Map<String, Integer>> soldByQuarter = new TreeMap<>(
+                Comparator.comparingInt(Quarter::ordinal)
         );
 
         for (StockTransaction t : transactions) {
             if (t.type() != TransactionType.SELL) continue;
-            QuarterPeriod period = QuarterPeriod.from(t.recordedAt().toLocalDate());
+
+            int month = t.recordedAt().getMonthValue();
+            Quarter q = month <= 3 ? Quarter.Q1
+                      : month <= 6 ? Quarter.Q2
+                      : month <= 9 ? Quarter.Q3
+                      : Quarter.Q4;
+
             soldByQuarter
-                    .computeIfAbsent(period, k -> new HashMap<>())
+                    .computeIfAbsent(q, k -> new HashMap<>())
                     .merge(t.cropName(), t.quantity(), Integer::sum);
         }
 
@@ -116,7 +116,7 @@ public class CropTrend {
         System.out.println();
         System.out.println("-".repeat(10 + allCrops.size() * 13));
 
-        for (Map.Entry<QuarterPeriod, Map<String, Integer>> entry : soldByQuarter.entrySet()) {
+        for (Map.Entry<Quarter, Map<String, Integer>> entry : soldByQuarter.entrySet()) {
             System.out.printf("%-10s", entry.getKey());
             for (String c : allCrops) {
                 int q = entry.getValue().getOrDefault(c, 0);
@@ -125,13 +125,12 @@ public class CropTrend {
             System.out.println();
         }
 
-        // Peak quarter per crop
         System.out.println("\n[ BEST QUARTER PER CROP ]");
         for (String c : allCrops) {
-            QuarterPeriod bestPeriod = null;
+            Quarter bestPeriod = null;
             int bestQty = -1;
 
-            for (Map.Entry<QuarterPeriod, Map<String, Integer>> entry : soldByQuarter.entrySet()) {
+            for (Map.Entry<Quarter, Map<String, Integer>> entry : soldByQuarter.entrySet()) {
                 int q = entry.getValue().getOrDefault(c, 0);
                 if (q > bestQty) {
                     bestQty = q;
