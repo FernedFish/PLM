@@ -323,12 +323,7 @@ public class LoginView {
             )
         );
 
-        signInButton.setOnAction(event ->
-            showMessage(
-                "Sign In",
-                "Authentication has not been connected yet."
-            )
-        );
+        signInButton.setOnAction(event -> openDashboard());
 
         Label signupText = new Label("Don't have an account?");
         signupText.setStyle(
@@ -512,6 +507,18 @@ public class LoginView {
             "-fx-prompt-text-fill: #748B7B;"
         );
     }
+
+
+
+    private void openDashboard() {
+
+    DashboardView dashboard = new DashboardView();
+
+    root.getScene().setRoot(dashboard.getView());
+}
+
+
+
 
     private void showMessage(String title, String message) {
 
