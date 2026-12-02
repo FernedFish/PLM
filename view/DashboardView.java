@@ -137,17 +137,50 @@ public class DashboardView {
 
         Button inventoryButton = createMenuButton(
             "INVENTORY",
-            () -> root.setCenter(createInventoryPanel())
+            () -> root.setCenter(
+                createSectionMenu(
+                    "INVENTORY",
+                    "ADD CROP",
+                    "ADD MATERIAL",
+                    "EDIT / UPDATE",
+                    "DELETE"
+                )
+            )
         );
 
         Button buySellButton = createMenuButton(
-            "BUY AND SELL",
-            () -> root.setCenter(createBuySellPanel())
+            "BUY & SELL",
+            () -> root.setCenter(
+                createSectionMenu(
+                    "BUY & SELL",
+                    "BUY",
+                    "SELL",
+                    "TRANSACTION HISTORY"
+                )
+            )
         );
 
         Button calculatorButton = createMenuButton(
-            "CALCULATOR",
-            () -> root.setCenter(createCalculatorPanel())
+            "COST CALCULATOR",
+            () -> root.setCenter(
+                createSectionMenu(
+                    "COST CALCULATOR",
+                    "ADD MATERIAL",
+                    "CALCULATE",
+                    "CLEAR"
+                )
+            )
+        );
+
+        Button marketTrendButton = createMenuButton(
+            "MARKET TREND",
+            () -> root.setCenter(
+                createSectionMenu(
+                    "MARKET TREND",
+                    "VIEW TREND",
+                    "VIEW MARKET PRICES"
+                )
+            )
         );
 
         VBox menu = new VBox(20);
@@ -161,7 +194,8 @@ public class DashboardView {
             title,
             inventoryButton,
             buySellButton,
-            calculatorButton
+            calculatorButton,
+            marketTrendButton
         );
 
         return menu;
@@ -210,56 +244,197 @@ public class DashboardView {
         return content;
     }
 
-    // Inventory panel
-    private VBox createInventoryPanel() {
+    // Section submenu
+    private VBox createSectionMenu(
+        String sectionTitle,
+        String... actions
+    ) {
 
-        return createPlaceholderPanel(
-            "INVENTORY",
-            "Manage and monitor your farm inventory.",
-            "INVENTORY CONTENT AREA"
-        );
-    }
-
-    // Buy and Sell panel
-    private VBox createBuySellPanel() {
-
-        Label title = new Label("BUY AND SELL");
+        Label title = new Label(sectionTitle);
         title.setStyle("-fx-font-size: 22px;");
-
-        Button backButton = createBackButton();
-
-        Label buyBox = createWireframeBox("BUY PRODUCTS");
-        Label sellBox = createWireframeBox("SELL PRODUCTS");
-
-        HBox sections = new HBox(20);
-        sections.getChildren().addAll(
-            buyBox,
-            sellBox
-        );
-
-        HBox.setHgrow(buyBox, Priority.ALWAYS);
-        HBox.setHgrow(sellBox, Priority.ALWAYS);
 
         VBox content = new VBox(20);
         content.setPadding(new Insets(20));
+        content.setAlignment(Pos.TOP_CENTER);
 
-        content.getChildren().addAll(
-            backButton,
-            title,
-            sections
+        content.getChildren().add(title);
+
+        for (String action : actions) {
+
+            Button actionButton = createMenuButton(
+                action,
+                () -> root.setCenter(
+                    createActionPanel(sectionTitle, action)
+                )
+            );
+
+            content.getChildren().add(actionButton);
+        }
+
+        content.getChildren().add(
+            createBackButton()
         );
 
         return content;
     }
 
-    // Calculator panel
-    private VBox createCalculatorPanel() {
+    // Individual action wireframe
+    private VBox createActionPanel(
+        String sectionTitle,
+        String actionTitle
+    ) {
 
-        return createPlaceholderPanel(
-            "CALCULATOR",
-            "Calculate your farming costs and product yield.",
-            "CALCULATOR INPUTS AND RESULTS"
+        Label title = new Label(actionTitle);
+        title.setStyle("-fx-font-size: 22px;");
+
+        Label description = new Label(
+            "This is the " + actionTitle.toLowerCase() + " area."
         );
+
+        VBox content = new VBox(20);
+        content.setPadding(new Insets(20));
+
+        content.getChildren().addAll(
+            createBackToSectionButton(sectionTitle),
+            title,
+            description
+        );
+
+        String[] fields = getActionFields(
+            sectionTitle,
+            actionTitle
+        );
+
+        for (String field : fields) {
+
+            Label placeholder = createWireframeBox(field);
+            placeholder.setPrefHeight(65);
+
+            content.getChildren().add(placeholder);
+        }
+
+        return content;
+    }
+
+    // Wireframe contents for each action
+    private String[] getActionFields(
+        String sectionTitle,
+        String actionTitle
+    ) {
+
+        if (sectionTitle.equals("INVENTORY")) {
+
+            switch (actionTitle) {
+
+                case "ADD CROP":
+                    return new String[] {
+                        "CROP NAME",
+                        "QUANTITY",
+                        "UNIT",
+                        "DATE"
+                    };
+
+                case "ADD MATERIAL":
+                    return new String[] {
+                        "MATERIAL NAME",
+                        "QUANTITY",
+                        "UNIT",
+                        "PRICE"
+                    };
+
+                case "EDIT / UPDATE":
+                    return new String[] {
+                        "SELECT ITEM",
+                        "ITEM INFORMATION",
+                        "UPDATED INFORMATION"
+                    };
+
+                case "DELETE":
+                    return new String[] {
+                        "SELECT ITEM TO DELETE",
+                        "ITEM INFORMATION",
+                        "DELETE CONFIRMATION AREA"
+                    };
+            }
+        }
+
+        if (sectionTitle.equals("BUY & SELL")) {
+
+            switch (actionTitle) {
+
+                case "BUY":
+                    return new String[] {
+                        "SELECT PRODUCT",
+                        "QUANTITY",
+                        "PRICE",
+                        "BUY DETAILS"
+                    };
+
+                case "SELL":
+                    return new String[] {
+                        "SELECT PRODUCT",
+                        "QUANTITY",
+                        "SELLING PRICE",
+                        "SELL DETAILS"
+                    };
+
+                case "TRANSACTION HISTORY":
+                    return new String[] {
+                        "TRANSACTION HISTORY TABLE"
+                    };
+            }
+        }
+
+        if (sectionTitle.equals("COST CALCULATOR")) {
+
+            switch (actionTitle) {
+
+                case "ADD MATERIAL":
+                    return new String[] {
+                        "MATERIAL NAME",
+                        "QUANTITY",
+                        "UNIT COST",
+                        "ADDED MATERIALS AREA"
+                    };
+
+                case "CALCULATE":
+                    return new String[] {
+                        "COST CALCULATION RESULTS",
+                        "PRODUCT COST",
+                        "PRODUCT YIELD",
+                        "BREAK-EVEN POINT"
+                    };
+
+                case "CLEAR":
+                    return new String[] {
+                        "CALCULATOR RESET STATE",
+                        "NO MATERIALS ADDED"
+                    };
+            }
+        }
+
+        if (sectionTitle.equals("MARKET TREND")) {
+
+            switch (actionTitle) {
+
+                case "VIEW TREND":
+                    return new String[] {
+                        "MARKET TREND CHART",
+                        "CROP TREND INFORMATION"
+                    };
+
+                case "VIEW MARKET PRICES":
+                    return new String[] {
+                        "MARKET PRICES TABLE",
+                        "CROP NAME",
+                        "CURRENT MARKET PRICE"
+                    };
+            }
+        }
+
+        return new String[] {
+            "CONTENT AREA"
+        };
     }
 
     // Top 100 market trend panel
@@ -288,40 +463,6 @@ public class DashboardView {
         return content;
     }
 
-    // General placeholder panel
-    private VBox createPlaceholderPanel(
-        String titleText,
-        String descriptionText,
-        String placeholderText
-    ) {
-
-        Label title = new Label(titleText);
-        title.setStyle("-fx-font-size: 22px;");
-
-        Label description = new Label(descriptionText);
-        description.setStyle("-fx-font-size: 14px;");
-
-        Button backButton = createBackButton();
-
-        Label placeholder = createWireframeBox(
-            placeholderText
-        );
-
-        placeholder.setPrefHeight(350);
-
-        VBox content = new VBox(20);
-        content.setPadding(new Insets(20));
-
-        content.getChildren().addAll(
-            backButton,
-            title,
-            description,
-            placeholder
-        );
-
-        return content;
-    }
-
     // Back to dashboard
     private Button createBackButton() {
 
@@ -340,6 +481,81 @@ public class DashboardView {
         );
 
         return backButton;
+    }
+
+    // Back to section submenu
+    private Button createBackToSectionButton(
+        String sectionTitle
+    ) {
+
+        Button backButton = new Button(
+            "← BACK TO " + sectionTitle
+        );
+
+        backButton.setPrefHeight(40);
+
+        backButton.setStyle(
+            "-fx-background-color: white;" +
+            "-fx-border-color: black;" +
+            "-fx-font-size: 13px;"
+        );
+
+        backButton.setOnAction(event ->
+            returnToSection(sectionTitle)
+        );
+
+        return backButton;
+    }
+
+    // Return to the selected section
+    private void returnToSection(String sectionTitle) {
+
+        switch (sectionTitle) {
+
+            case "INVENTORY":
+                root.setCenter(
+                    createSectionMenu(
+                        "INVENTORY",
+                        "ADD CROP",
+                        "ADD MATERIAL",
+                        "EDIT / UPDATE",
+                        "DELETE"
+                    )
+                );
+                break;
+
+            case "BUY & SELL":
+                root.setCenter(
+                    createSectionMenu(
+                        "BUY & SELL",
+                        "BUY",
+                        "SELL",
+                        "TRANSACTION HISTORY"
+                    )
+                );
+                break;
+
+            case "COST CALCULATOR":
+                root.setCenter(
+                    createSectionMenu(
+                        "COST CALCULATOR",
+                        "ADD MATERIAL",
+                        "CALCULATE",
+                        "CLEAR"
+                    )
+                );
+                break;
+
+            case "MARKET TREND":
+                root.setCenter(
+                    createSectionMenu(
+                        "MARKET TREND",
+                        "VIEW TREND",
+                        "VIEW MARKET PRICES"
+                    )
+                );
+                break;
+        }
     }
 
     // Menu button
