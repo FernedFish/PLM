@@ -19,7 +19,7 @@ public class Main extends Application{
     }
 
     public static void main(String[] args) {
-        launch(args)
+        launch(args);
 
         // temporary comment
         // need to try if app launches
@@ -37,6 +37,5 @@ public class Main extends Application{
             System.out.println(item);
 
          */
-        }
     }
 }

@@ -1,4 +1,4 @@
-import backend.quarter;
+import backend.quarter.Quarter;
 import java.time.LocalDate;
 
 public record QuarterPeriod(int year, Quarter quarter) {

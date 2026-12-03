@@ -1,10 +1,11 @@
-package backend.transaction;
+package backend.trend;
 
-import backend.inventory.InventoryItem;
-import backend.inventory.ItemType;
-import backend.time.Quarter;
-
+import backend.inventory.*;
+import backend.quarter.Quarter;
+import backend.transaction.StockTransaction;
+import backend.transaction.TransactionType;
 import java.util.*;
+import java.util.stream.Collectors;
 
 public class CropTrend {
 
