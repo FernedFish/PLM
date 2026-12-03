@@ -14,25 +14,7 @@ public final class InventoryItem {
             int startingQuantity,
             double price) {
 
-        if (name == null || name.isBlank()) {
-            throw new IllegalArgumentException(
-                    "Item name is required.");
-        }
-
-        if (type == null) {
-            throw new IllegalArgumentException(
-                    "Item type is required.");
-        }
-
-        if (startingQuantity < 0) {
-            throw new IllegalArgumentException(
-                    "Starting quantity cannot be negative.");
-        }
-
-        if (price < 0) {
-            throw new IllegalArgumentException(
-                    "Price cannot be negative.");
-        }
+        checkItem(name, type, startingQuantity, price);
 
         this.name = name.trim();
         this.type = type;
@@ -91,5 +73,30 @@ public final class InventoryItem {
             throw new IllegalArgumentException(
                     "Quantity must be greater than zero.");
         }
+    }
+
+    // helper function in validating the components of the CROP
+    private static void checkItem(String name, ItemType type, int startingQuantity, double price ) {
+        
+        if (name == null || name.isBlank()) {
+            throw new IllegalArgumentException(
+                    "Item name is required.");
+        }
+
+        if (type == null) {
+            throw new IllegalArgumentException(
+                    "Item type is required.");
+        }
+
+        if (startingQuantity < 0) {
+            throw new IllegalArgumentException(
+                    "Starting quantity cannot be negative.");
+        }
+
+        if (price < 0) {
+            throw new IllegalArgumentException(
+                    "Price cannot be negative.");
+        }
+
     }
 }
