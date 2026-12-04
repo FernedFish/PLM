@@ -14,6 +14,10 @@ public class CropTrend {
 
         System.out.println("\n CROP TREND ANALYSIS ");
 
+        /*
+        * filters through the inventory for crops
+        * if the item = CROP, adds the crop to the list
+        * */
         List<InventoryItem> crops = inventory.stream()
                 .filter(i -> i.getType() == ItemType.CROP)
                 .toList();

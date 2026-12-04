@@ -11,3 +11,5 @@
 # json files for integrating javafx
 .vscode/launch.json
 .vscode/settings.json
+# output
+.out/
