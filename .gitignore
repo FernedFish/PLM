@@ -2,7 +2,12 @@
 .iml
 # xml
 .xml
-# vscode
+# .vscode
 .vscode/
 # .idea
 .idea/
+# compiled java classes
+.classes
+# json files for integrating javafx
+.vscode/launch.json
+.vscode/settings.json
