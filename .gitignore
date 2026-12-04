@@ -2,3 +2,7 @@
 .iml
 # xml
 .xml
+# vscode
+.vscode/
+# .idea
+.idea/
