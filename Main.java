@@ -3,24 +3,33 @@ import javafx.scene.Scene;
 import javafx.stage.Stage;
 import view.LoginView;
 
-import backend.Inventory;
-import backend.quarter.QuarterPeriod;
-import java.util.List;
+//import backend.inventory;
+//import backend.quarter.QuarterPeriod;
+//import java.util.List;
+//import view.LoginPreview;
 
 public class Main extends Application{
 
-    @Override
-    public void start(Stage stage){
-        //temporary screen ratio
-        Scene scene = new Scene(new LoginView().getView, 900, 600);
-        stage.setTitle("Planadong Magsasaka");
-        stage.setScene(scene);
-        stage.show();
-    }
-
     public static void main(String[] args) {
         launch(args);
+    }
+    @Override
+    public void start(Stage stage){
 
+        LoginView landingPage = new LoginView();
+
+        //temporary screen ratio
+        Scene scene = new Scene(landingPage.getView());
+        stage.setMinWidth(1200);
+        stage.setMinHeight(720);
+        
+        stage.setTitle("Planadong Magsasaka");
+        stage.setScene(scene);
+        stage.setMaximized(true);
+        stage.show();
+        
+    }
+    
         // temporary comment
         // need to try if app launches
         /*
@@ -37,5 +46,4 @@ public class Main extends Application{
             System.out.println(item);
 
          */
-    }
 }
