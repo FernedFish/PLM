@@ -28,20 +28,30 @@ public class CropTrend {
         }
 
         Map<String, Integer> soldAll = new HashMap<>();
+        Map<String, Integer> harvestedAll = new HashMap<>();
         Map<String, Double> revenueAll = new HashMap<>();
 
+        /*
+        * loops through the past transactions,
+        * merges to respective hash map based on the type
+        **/
         for (StockTransaction t : transactions) {
-            if (t.type() != TransactionType.SELL) continue;
             String key = t.itemName().toLowerCase();
-            soldAll.merge(key, t.quantity(), Integer::sum);
-            revenueAll.merge(key, t.getTotalAmount(), Double::sum);
+            if (t.type() == TransactionType.SELL) {
+                soldAll.merge(key, t.quantity(), Integer::sum);
+                revenueAll.merge(key, t.getTotalAmount(), Double::sum);
+            } else if (t.type() == TransactionType.HARVEST) {
+                harvestedAll.merge(key, t.quantity(), Integer::sum);
+            }
         }
+
 
         List<CropReport> reports = new ArrayList<>();
         for (InventoryItem crop : crops) {
             String key = crop.getName().toLowerCase();
             int sold = soldAll.getOrDefault(key, 0);
-            int totalAvailable = crop.getStartingQuantity();
+            int totalAvailable = crop.getStartingQuantity()
+                    + harvestedAll.getOrDefault(key, 0);
 
             double ratio = totalAvailable == 0 ? 0.0
                     : ((double) sold / totalAvailable) * 100.0;
@@ -54,7 +64,7 @@ public class CropTrend {
         reports.sort(Comparator.comparingDouble(CropReport::ratio).reversed());
 
         /*
-        * skeletal layout on the all-time performances of
+        * layout on the all-time performances of
         * different crops
         * */
         System.out.println("\n[ ALL-TIME PERFORMANCE ]");
@@ -67,8 +77,9 @@ public class CropTrend {
                     : r.ratio() >= 40 ? "MODERATE"
                     : "DOING POORLY";
 
-            System.out.printf("%-15s %-10d %-12d %-9.2f%% %-10s ₱%.2f%n",
-                    r.name(), r.sold(), r.totalAvailable(), r.ratio(),
+            System.out.printf("%-15s %-10d %-12d %-10s %-10s ₱%.2f%n",
+                    r.name(), r.sold(), r.totalAvailable(),
+                    String.format("%.2f%%", r.ratio()),
                     status, r.revenue());
         }
 
