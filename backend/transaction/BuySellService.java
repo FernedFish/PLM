@@ -1,6 +1,8 @@
 package backend.transaction;
 
 import backend.calculator.CropBudget;
+import backend.calculator.CostCalculator;
+import backend.calculator.RetailProfitStrategy;
 import backend.factory.ItemFactory;
 import backend.inventory.InventoryItem;
 import backend.inventory.ItemType;
@@ -90,8 +92,39 @@ public final class BuySellService {
     }
 
     public StockTransaction sellCrop(String cropName, int quantity, double unitPrice) {
+        List<CropBudget> matching = budgets.values().stream()
+                .filter(budget -> budget.getCropName().equalsIgnoreCase(cropName))
+                .toList();
+        if (matching.size() != 1) {
+            throw new IllegalStateException("Save exactly one crop budget or select one for this sale.");
+        }
+        return sellCrop(cropName, quantity, unitPrice, matching.get(0));
+    }
+
+    public StockTransaction sellCrop(String cropName, int quantity, double unitPrice,
+                                     CropBudget budget) {
+        if (budget == null || !budget.getCropName().equalsIgnoreCase(cropName)) {
+            throw new IllegalArgumentException("A budget for this crop is required.");
+        }
+        if (!budgets.containsKey(budget.getId())) {
+            throw new IllegalStateException("Save the crop budget before recording a sale.");
+        }
+        if (budget.getExpectedYield() <= 0) {
+            throw new IllegalStateException("Expected yield must be greater than zero.");
+        }
+        if (!Double.isFinite(unitPrice) || unitPrice <= 0) {
+            throw new IllegalArgumentException("Selling price must be greater than zero.");
+        }
+        getInventoryItem(cropName, ItemType.CROP);
+        double unitCost = new CostCalculator(new RetailProfitStrategy())
+                .getBreakEvenPrice(budget);
+        double estimatedProfit = quantity * (unitPrice - unitCost);
+        String strategyName = Double.compare(unitPrice, budget.getRetailPrice()) == 0
+                ? "RETAIL"
+                : Double.compare(unitPrice, budget.getWholesalePrice()) == 0
+                        ? "WHOLESALE" : "CUSTOM";
         return record(cropName, ItemType.CROP, TransactionType.SELL,
-                quantity, unitPrice, null);
+                quantity, unitPrice, null, estimatedProfit, strategyName);
     }
 
     public StockTransaction harvestCrop(String cropName, int quantity) {
@@ -165,6 +198,13 @@ public final class BuySellService {
     private StockTransaction record(String itemName, ItemType requiredItemType,
                                     TransactionType type, int quantity, double unitPrice,
                                     String relatedCropName) {
+        return record(itemName, requiredItemType, type, quantity, unitPrice,
+                relatedCropName, 0.0, "");
+    }
+
+    private StockTransaction record(String itemName, ItemType requiredItemType,
+                                    TransactionType type, int quantity, double unitPrice,
+                                    String relatedCropName, double profit, String strategyName) {
         InventoryItem item = getInventoryItem(itemName, requiredItemType);
         if (!Double.isFinite(unitPrice) || unitPrice < 0) {
             throw new IllegalArgumentException("Unit price must be a nonnegative number.");
@@ -180,7 +220,7 @@ public final class BuySellService {
         }
 
         StockTransaction txn = new StockTransaction(
-                item.getName(), item.getId(), type, quantity, unitPrice, 0.0, "",
+                item.getName(), item.getId(), type, quantity, unitPrice, profit, strategyName,
                 LocalDateTime.now(), relatedCropName
         );
         transactions.add(txn);

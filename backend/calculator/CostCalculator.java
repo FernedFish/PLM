@@ -37,6 +37,15 @@ public class CostCalculator {
                 / budget.getExpectedYield();
     }
 
+    public double getBreakEvenYield(CropBudget budget) {
+        requireBudget(budget);
+        double sellingPrice = strategy.getSellingPrice(budget);
+        if (!Double.isFinite(sellingPrice) || sellingPrice <= 0) {
+            throw new IllegalStateException("Selling price must be greater than zero.");
+        }
+        return getTotalCost(budget) / sellingPrice;
+    }
+
     // Calculates all results.
     public CalculationResult calculate(CropBudget budget) {
         requireBudget(budget);
@@ -53,6 +62,9 @@ public class CostCalculator {
 
         // Strategy chooses either retail or wholesale price.
         double sellingPrice = strategy.getSellingPrice(budget);
+        if (!Double.isFinite(sellingPrice) || sellingPrice <= 0) {
+            throw new IllegalStateException("Selling price must be greater than zero.");
+        }
 
         double revenue =
                 sellingPrice * budget.getExpectedYield();
@@ -72,7 +84,8 @@ public class CostCalculator {
                 totalCost,
                 revenue,
                 profit,
-                breakEvenPrice
+                breakEvenPrice,
+                getBreakEvenYield(budget)
         );
     }
 

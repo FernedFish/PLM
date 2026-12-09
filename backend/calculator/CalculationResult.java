@@ -18,6 +18,8 @@ public record CalculationResult(
 
         double profit,
 
-        double breakEvenPrice
+        double breakEvenPrice,
+
+        double breakEvenYield
 
 ) {}
