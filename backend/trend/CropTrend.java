@@ -1,163 +1,97 @@
 package backend.trend;
 
-import backend.inventory.*;
-import backend.quarter.Quarter;
+import backend.inventory.InventoryItem;
+import backend.inventory.ItemType;
+import backend.quarter.QuarterPeriod;
 import backend.transaction.StockTransaction;
 import backend.transaction.TransactionType;
-import java.util.*;
-import java.util.stream.Collectors;
 
-public class CropTrend {
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 
-    public static void showCropTrend(List<InventoryItem> inventory,
-                                     List<StockTransaction> transactions) {
+/** Builds crop sales data*/
+public final class CropTrend {
+    private CropTrend() {}
 
-        System.out.println("\n CROP TREND ANALYSIS ");
+    public record CropPerformance(String cropId, String name, int available,
+                                  int sold, double soldPercent, double revenue,
+                                  double estimatedProfit) {}
 
-        /*
-        * filters through the inventory for crops
-        * if the item = CROP, adds the crop to the list
-        * */
-        List<InventoryItem> crops = inventory.stream()
-                .filter(i -> i.getType() == ItemType.CROP)
-                .toList();
+    public record QuarterSales(QuarterPeriod period, String cropName,
+                               int sold, double revenue) {}
 
-        if (crops.isEmpty()) {
-            System.out.println("No crops found in inventory to analyze.");
-            return;
+    public record Report(List<CropPerformance> crops, List<QuarterSales> quarters,
+                         String mostSoldCrop, String leastSoldCrop) {}
+
+    private record QuarterKey(QuarterPeriod period, String cropId) {}
+
+    public static Report analyze(List<InventoryItem> inventory,
+                                 List<StockTransaction> transactions) {
+        if (inventory == null || transactions == null) {
+            throw new IllegalArgumentException("Inventory and transactions are required.");
         }
+        Map<String, InventoryItem> cropsById = new HashMap<>();
+        for (InventoryItem item : inventory) {
+            if (item.getType() == ItemType.CROP) cropsById.put(item.getId(), item);
+        }
+        Map<String, Integer> sold = new HashMap<>();
+        Map<String, Integer> harvested = new HashMap<>();
+        Map<String, Double> revenue = new HashMap<>();
+        Map<String, Double> profit = new HashMap<>();
+        Map<QuarterKey, Integer> quarterlySold = new HashMap<>();
+        Map<QuarterKey, Double> quarterlyRevenue = new HashMap<>();
 
-        Map<String, Integer> soldAll = new HashMap<>();
-        Map<String, Integer> harvestedAll = new HashMap<>();
-        Map<String, Double> revenueAll = new HashMap<>();
+        for (StockTransaction transaction : transactions) {
+            String id = transaction.itemId();
 
-        /*
-        * loops through the past transactions,
-        * merges to respective hash map based on the type
-        **/
-        for (StockTransaction t : transactions) {
-            String key = t.itemName().toLowerCase();
-            if (t.type() == TransactionType.SELL) {
-                soldAll.merge(key, t.quantity(), Integer::sum);
-                revenueAll.merge(key, t.getTotalAmount(), Double::sum);
-            } else if (t.type() == TransactionType.HARVEST) {
-                harvestedAll.merge(key, t.quantity(), Integer::sum);
+            if (!cropsById.containsKey(id)) continue;
+            if (transaction.type() == TransactionType.HARVEST) {
+                harvested.merge(id, transaction.quantity(), Integer::sum);
+            } else if (transaction.type() == TransactionType.SELL) {
+                sold.merge(id, transaction.quantity(), Integer::sum);
+                revenue.merge(id, transaction.getTotalAmount(), Double::sum);
+                profit.merge(id, transaction.netProfit(), Double::sum);
+
+                QuarterKey key = new QuarterKey(
+                        QuarterPeriod.from(transaction.recordedAt().toLocalDate()), id);
+                quarterlySold.merge(key, transaction.quantity(), Integer::sum);
+                quarterlyRevenue.merge(key, transaction.getTotalAmount(), Double::sum);
             }
         }
-
-
-        List<CropReport> reports = new ArrayList<>();
-        for (InventoryItem crop : crops) {
-            String key = crop.getName().toLowerCase();
-            int sold = soldAll.getOrDefault(key, 0);
-            int totalAvailable = crop.getStartingQuantity()
-                    + harvestedAll.getOrDefault(key, 0);
-
-            double ratio = totalAvailable == 0 ? 0.0
-                    : ((double) sold / totalAvailable) * 100.0;
-
-            reports.add(new CropReport(
-                    crop.getName(), sold, totalAvailable, ratio,
-                    revenueAll.getOrDefault(key, 0.0)
-            ));
+        List<CropPerformance> crops = new ArrayList<>();
+        for (InventoryItem item : cropsById.values()) {
+            int available = item.getStartingQuantity() + harvested.getOrDefault(item.getId(), 0);
+            int soldUnits = sold.getOrDefault(item.getId(), 0);
+            crops.add(new CropPerformance(item.getId(), item.getName(), available, soldUnits,
+                    available == 0 ? 0 : 100.0 * soldUnits / available,
+                    revenue.getOrDefault(item.getId(), 0.0),
+                    profit.getOrDefault(item.getId(), 0.0)));
         }
-        reports.sort(Comparator.comparingDouble(CropReport::ratio).reversed());
+        crops.sort(Comparator.comparingDouble(CropPerformance::soldPercent).reversed()
+                .thenComparing(CropPerformance::name));
 
-        /*
-        * layout on the all-time performances of
-        * different crops
-        * */
-        System.out.println("\n[ ALL-TIME PERFORMANCE ]");
-        System.out.printf("%-15s %-10s %-12s %-10s %-15s%n",
-                "Crop", "Sold", "Available", "Ratio", "Revenue");
-        System.out.println(" ");
-
-        for (CropReport r : reports) {
-            String status = r.ratio() >= 70 ? "DOING WELL"
-                    : r.ratio() >= 40 ? "MODERATE"
-                    : "DOING POORLY";
-
-            System.out.printf("%-15s %-10d %-12d %-10s %-10s ₱%.2f%n",
-                    r.name(), r.sold(), r.totalAvailable(),
-                    String.format("%.2f%%", r.ratio()),
-                    status, r.revenue());
+        List<QuarterSales> quarters = new ArrayList<>();
+        for (Map.Entry<QuarterKey, Integer> entry : quarterlySold.entrySet()) {
+            QuarterKey key = entry.getKey();
+            quarters.add(new QuarterSales(key.period(), cropsById.get(key.cropId()).getName(),
+                    entry.getValue(), quarterlyRevenue.get(key)));
         }
+        quarters.sort(Comparator.comparing(QuarterSales::period,
+                Comparator.comparingInt(QuarterPeriod::year)
+                        .thenComparing(period -> period.quarter().ordinal()))
+                .thenComparing(QuarterSales::cropName));
 
-        printQuarterlyBreakdown(transactions);
-
-        System.out.println("\n SEASON RECOMMENDATION ");
-        CropReport best = reports.get(0);
-        CropReport worst = reports.get(reports.size() - 1);
-
-        System.out.printf("INVEST NEXT SEASON: %s (%.1f%% sold, ₱%.2f revenue)%n",
-                best.name(), best.ratio(), best.revenue());
-        System.out.printf("AVOID / REDUCE:     %s (%.1f%% sold, ₱%.2f revenue)%n",
-                worst.name(), worst.ratio(), worst.revenue());
-        System.out.println();
+        String most = null;
+        String least = null;
+        if (crops.size() > 1 && crops.get(0).sold() > 0) {
+            CropPerformance first = crops.get(0);
+            CropPerformance last = crops.get(crops.size() - 1);
+            if (first.soldPercent() > crops.get(1).soldPercent()) most = first.name();
+            if (last.soldPercent() < crops.get(crops.size() - 2).soldPercent()) least = last.name();
+        }
+        return new Report(List.copyOf(crops), List.copyOf(quarters), most, least);
     }
-
-    private static void printQuarterlyBreakdown(List<StockTransaction> transactions) {
-        if (transactions.isEmpty()) return;
-
-        // Use Quarter enum directly — Q1 → Q4 order via ordinal
-        Map<Quarter, Map<String, Integer>> soldByQuarter = new TreeMap<>(
-                Comparator.comparingInt(Quarter::ordinal)
-        );
-
-        for (StockTransaction t : transactions) {
-            if (t.type() != TransactionType.SELL) continue;
-
-            int month = t.recordedAt().getMonthValue();
-            Quarter q = month <= 3 ? Quarter.Q1
-                      : month <= 6 ? Quarter.Q2
-                      : month <= 9 ? Quarter.Q3
-                      : Quarter.Q4;
-
-            soldByQuarter
-                    .computeIfAbsent(q, k -> new HashMap<>())
-                    .merge(t.itemName(), t.quantity(), Integer::sum);
-        }
-
-        if (soldByQuarter.isEmpty()) return;
-
-        System.out.println("\n[ QUARTERLY SALES BREAKDOWN ]");
-
-        Set<String> allCrops = soldByQuarter.values().stream()
-                .flatMap(m -> m.keySet().stream())
-                .collect(Collectors.toCollection(TreeSet::new));
-
-        System.out.printf("%-10s", "Quarter");
-        for (String c : allCrops) System.out.printf(" %-12s", c);
-        System.out.println();
-        System.out.println("-".repeat(10 + allCrops.size() * 13));
-
-        for (Map.Entry<Quarter, Map<String, Integer>> entry : soldByQuarter.entrySet()) {
-            System.out.printf("%-10s", entry.getKey());
-            for (String c : allCrops) {
-                int q = entry.getValue().getOrDefault(c, 0);
-                System.out.printf(" %-12s", q == 0 ? "-" : q);
-            }
-            System.out.println();
-        }
-
-        System.out.println("\n[ BEST QUARTER PER CROP ]");
-        for (String c : allCrops) {
-            Quarter bestPeriod = null;
-            int bestQty = -1;
-
-            for (Map.Entry<Quarter, Map<String, Integer>> entry : soldByQuarter.entrySet()) {
-                int q = entry.getValue().getOrDefault(c, 0);
-                if (q > bestQty) {
-                    bestQty = q;
-                    bestPeriod = entry.getKey();
-                }
-            }
-            if (bestQty > 0) {
-                System.out.printf("  %-12s → %s (%d units sold)%n",
-                        c, bestPeriod, bestQty);
-            }
-        }
-    }
-
-    private record CropReport(String name, int sold, int totalAvailable, double ratio, double revenue) {}
 }
