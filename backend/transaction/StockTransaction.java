@@ -2,7 +2,7 @@ package backend.transaction;
 
 import java.time.LocalDateTime;
 
-/** A farm supply purchase or a sale of a farmer-grown crop. */
+/** A change to crop or material stock. */
 public record StockTransaction(
     String itemName,
     TransactionType type,
@@ -10,7 +10,8 @@ public record StockTransaction(
     double unitPrice,
     double netProfit,
     String pricingStrategyName,
-    LocalDateTime recordedAt
+    LocalDateTime recordedAt,
+    String relatedCropName
 ) {
     public StockTransaction {
         if (itemName == null || itemName.isBlank()) {
@@ -27,6 +28,10 @@ public record StockTransaction(
         }
         if (recordedAt == null) {
             throw new IllegalArgumentException("Transaction date is required.");
+        }
+        if (type == TransactionType.USE_MATERIAL
+                && (relatedCropName == null || relatedCropName.isBlank())) {
+            throw new IllegalArgumentException("A crop is required when using a material.");
         }
     }
 
