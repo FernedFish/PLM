@@ -1,5 +1,6 @@
 
 package view;
+import backend.transaction.BuySellService;
 
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
@@ -17,9 +18,15 @@ import javafx.stage.Stage;
 public class DashboardView {
 
     private final BorderPane root;
+    private final BuySellService service;
 
     public DashboardView() {
+        this(new BuySellService());
+    }
 
+    public DashboardView(BuySellService service) {
+        if (service == null) throw new IllegalArgumentException("Service is required.");
+        this.service = service;
         root = new BorderPane();
         root.setPadding(new Insets(20));
 
