@@ -2,7 +2,7 @@ package backend.transaction;
 
 import java.time.LocalDateTime;
 
-/** A single buy or sell action recorded by the system. */
+/** A farm supply purchase or a sale of a farmer-grown crop. */
 public record StockTransaction(
     String itemName,
     TransactionType type,
