@@ -28,25 +28,20 @@ public class CropTrend {
         }
 
         Map<String, Integer> soldAll = new HashMap<>();
-        Map<String, Integer> boughtAll = new HashMap<>();
         Map<String, Double> revenueAll = new HashMap<>();
 
         for (StockTransaction t : transactions) {
-            String key = t.cropName().toLowerCase();
-            if (t.type() == TransactionType.SELL) {
-                soldAll.merge(key, t.quantity(), Integer::sum);
-                revenueAll.merge(key, t.getTotalAmount(), Double::sum);
-            } else {
-                boughtAll.merge(key, t.quantity(), Integer::sum);
-            }
+            if (t.type() != TransactionType.SELL) continue;
+            String key = t.itemName().toLowerCase();
+            soldAll.merge(key, t.quantity(), Integer::sum);
+            revenueAll.merge(key, t.getTotalAmount(), Double::sum);
         }
 
         List<CropReport> reports = new ArrayList<>();
         for (InventoryItem crop : crops) {
             String key = crop.getName().toLowerCase();
             int sold = soldAll.getOrDefault(key, 0);
-            int bought = boughtAll.getOrDefault(key, 0);
-            int totalAvailable = crop.getStartingQuantity() + bought;
+            int totalAvailable = crop.getStartingQuantity();
 
             double ratio = totalAvailable == 0 ? 0.0
                     : ((double) sold / totalAvailable) * 100.0;
@@ -58,6 +53,10 @@ public class CropTrend {
         }
         reports.sort(Comparator.comparingDouble(CropReport::ratio).reversed());
 
+        /*
+        * skeletal layout on the all-time performances of
+        * different crops
+        * */
         System.out.println("\n[ ALL-TIME PERFORMANCE ]");
         System.out.printf("%-15s %-10s %-12s %-10s %-15s%n",
                 "Crop", "Sold", "Available", "Ratio", "Revenue");
@@ -105,7 +104,7 @@ public class CropTrend {
 
             soldByQuarter
                     .computeIfAbsent(q, k -> new HashMap<>())
-                    .merge(t.cropName(), t.quantity(), Integer::sum);
+                    .merge(t.itemName(), t.quantity(), Integer::sum);
         }
 
         if (soldByQuarter.isEmpty()) return;
