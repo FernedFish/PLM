@@ -1,6 +1,9 @@
 
 package view;
 import backend.transaction.BuySellService;
+import backend.observer.LowStockAlertObserver;
+import javafx.application.Platform;
+import javafx.scene.control.Alert;
 
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
@@ -27,6 +30,13 @@ public class DashboardView {
     public DashboardView(BuySellService service) {
         if (service == null) throw new IllegalArgumentException("Service is required.");
         this.service = service;
+        service.addObserver(new LowStockAlertObserver(5, message -> {
+            if (Platform.isFxApplicationThread()) {
+                showLowStockAlert(message);
+            } else {
+                Platform.runLater(() -> showLowStockAlert(message));
+            }
+        }));
         root = new BorderPane();
         root.setPadding(new Insets(20));
 
@@ -159,7 +169,7 @@ public class DashboardView {
 
         Button marketTrendButton = createMenuButton(
             "CROP TRENDS",
-            () -> showPage(new TrendView(this::showDashboardHome).getView())
+            () -> showPage(new TrendView(this::showDashboardHome, service).getView())
         );
 
         VBox menu = new VBox(20);
@@ -567,5 +577,13 @@ public class DashboardView {
     private void showPage(javafx.scene.Parent page) {
         root.setCenter(page);
         BorderPane.setMargin(page, new Insets(25, 0, 0, 0));
+    }
+
+    private void showLowStockAlert(String message) {
+        Alert alert = new Alert(Alert.AlertType.WARNING);
+        alert.setTitle("Low stock");
+        alert.setHeaderText("Inventory is running low");
+        alert.setContentText(message);
+        alert.show();
     }
 }

@@ -48,8 +48,10 @@ final class ScreenTemplate {
     private static Label createWireframeBox(String text) {
         Label box = new Label(text);
         box.setAlignment(Pos.CENTER);
+        box.setWrapText(true);
         box.setMaxWidth(Double.MAX_VALUE);
-        box.setPrefHeight(text.contains("TABLE") || text.contains("CHART") ? 220 : 90);
+        double minimumHeight = text.contains("TABLE") || text.contains("CHART") ? 220 : 90;
+        box.setPrefHeight(Math.max(minimumHeight, 40 + text.lines().count() * 28));
         box.setStyle(
                 "-fx-border-color: black;" +
                 "-fx-font-size: 17px;"
