@@ -88,6 +88,17 @@ public final class ItemFactory {
         return item;
     }
 
+    public void register(InventoryItem item) {
+        if (item == null) throw new IllegalArgumentException("Item is required.");
+        String key = keyFor(item.getName(), item.getType());
+        if (registry.containsKey(key)) throw new IllegalArgumentException("Item already exists: " + item.getName());
+        registry.put(key, item);
+    }
+
+    public void remove(String name, ItemType type) {
+        registry.remove(keyFor(name, type));
+    }
+
     public boolean exists(String name) {
         if (name == null || name.isBlank()) {
             return false;

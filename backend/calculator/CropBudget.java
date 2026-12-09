@@ -2,6 +2,7 @@ package backend.calculator;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 import backend.quarter.Quarter;
 import backend.inventory.InventoryItem;
 import backend.inventory.ItemType;
@@ -9,6 +10,7 @@ import backend.inventory.ItemType;
 // Stores the costs and expected yield for growing one crop.
 public class CropBudget {
 
+    private final String id;
     private final String cropName;
 
     private final List<MaterialUsage> materials = new ArrayList<>();
@@ -24,11 +26,23 @@ public class CropBudget {
     private Quarter q;
 
     public CropBudget(String cropName) {
+        this(UUID.randomUUID().toString(), cropName);
+    }
+
+    public CropBudget(String id, String cropName) {
+        if (id == null || id.isBlank()) {
+            throw new IllegalArgumentException("Budget ID is required.");
+        }
         if (cropName == null || cropName.isBlank()) {
             throw new IllegalArgumentException("Crop name is required.");
         }
 
+        this.id = id;
         this.cropName = cropName.trim();
+    }
+
+    public String getId() {
+        return id;
     }
 
     // quarter

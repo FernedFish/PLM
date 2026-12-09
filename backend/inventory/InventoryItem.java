@@ -1,7 +1,10 @@
 package backend.inventory;
 
+import java.util.UUID;
+
 public final class InventoryItem {
 
+    private final String id;
     private final String name;
     private final ItemType type;
     private final String unit;
@@ -10,20 +13,32 @@ public final class InventoryItem {
     private double price;
 
     public InventoryItem(
+            String id,
             String name,
             ItemType type,
             int startingQuantity,
+            int currentQuantity,
             String unit,
             double price) {
 
         checkItem(name, type, startingQuantity, unit, price);
 
+        if (id == null || id.isBlank() || currentQuantity < 0) {
+            throw new IllegalArgumentException("Item ID and nonnegative current quantity are required.");
+        }
+        this.id = id;
         this.name = name.trim();
         this.type = type;
         this.unit = unit.trim();
         this.startingQuantity = startingQuantity;
-        this.currentQuantity = startingQuantity;
+        this.currentQuantity = currentQuantity;
         this.price = price;
+    }
+
+    public InventoryItem(String name, ItemType type, int startingQuantity,
+                         String unit, double price) {
+        this(UUID.randomUUID().toString(), name, type, startingQuantity,
+                startingQuantity, unit, price);
     }
 
     /** Keeps existing callers working with a count-based unit. */
@@ -37,6 +52,10 @@ public final class InventoryItem {
 
     public String getName() {
         return name;
+    }
+
+    public String getId() {
+        return id;
     }
 
     public ItemType getType() {
