@@ -74,7 +74,7 @@ public final class BuySellService {
 
         if (type == TransactionType.BUY) {
             item.addStock(quantity);
-            item.setPrice(unitPrice); 
+            item.setPrice(unitPrice);
         } else {
             item.removeStock(quantity);
         }
