@@ -5,6 +5,7 @@ import backend.factory.ItemFactory;
 import backend.inventory.InventoryItem;
 import backend.inventory.ItemType;
 import backend.observer.StockObserver;
+import backend.storage.CsvStore;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -12,15 +13,38 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Locale;
 
 public final class BuySellService {
 
     private final Map<String, InventoryItem> inventory = new LinkedHashMap<>();
     private final List<StockTransaction> transactions = new ArrayList<>();
     private final ItemFactory factory = new ItemFactory();
+    private final Map<String, CropBudget> budgets = new LinkedHashMap<>();
+    private final CsvStore store;
     
     // List to hold all active observers
     private final List<StockObserver> observers = new ArrayList<>();
+
+    public BuySellService() {
+        this(null);
+    }
+
+    public BuySellService(CsvStore store) {
+        this.store = store;
+        if (store != null) {
+            for (InventoryItem item : store.loadItems()) {
+                factory.register(item);
+                if (inventory.putIfAbsent(keyFor(item.getName(), item.getType()), item) != null) {
+                    throw new IllegalArgumentException("Duplicate inventory item: " + item.getName());
+                }
+            }
+            transactions.addAll(store.loadTransactions());
+            for (CropBudget budget : store.loadBudgets()) {
+                budgets.put(budget.getId(), budget);
+            }
+        }
+    }
 
     // Register an observer (e.g., LowStockAlertObserver)
     public void addObserver(StockObserver observer) {
@@ -28,21 +52,36 @@ public final class BuySellService {
     }
 
     public void addCrop(String cropName, int startingQuantity, double price) {
-        addInventoryItem(cropName, startingQuantity, price, true);
+        addCrop(cropName, startingQuantity, "piece", price);
     }
 
     public void addFarmSupply(String supplyName, int startingQuantity, double unitCost) {
-        addInventoryItem(supplyName, startingQuantity, unitCost, false);
+        addMaterial(supplyName, startingQuantity, "piece", unitCost);
+    }
+
+    public void addCrop(String cropName, int startingQuantity, String unit, double price) {
+        addInventoryItem(cropName, ItemType.CROP, startingQuantity, unit, price);
+    }
+
+    public void addMaterial(String materialName, int startingQuantity, String unit, double unitCost) {
+        addInventoryItem(materialName, ItemType.MATERIAL, startingQuantity, unit, unitCost);
+    }
+
+    public void addFarmSupply(String supplyName, int startingQuantity, String unit, double unitCost) {
+        addMaterial(supplyName, startingQuantity, unit, unitCost);
     }
 
     // Delete an item from the inventory completely
     public void deleteItem(String itemName) {
-        String key = keyFor(itemName);
-        if (!inventory.containsKey(key)) {
-            throw new IllegalArgumentException("Cannot delete. Item not found: " + itemName);
-        }
+        deleteItem(itemName, getInventoryItem(itemName).getType());
+    }
+
+    public void deleteItem(String itemName, ItemType type) {
+        InventoryItem item = getInventoryItem(itemName, type);
+        String key = keyFor(itemName, type);
         inventory.remove(key);
-        
+        factory.remove(item.getName(), type);
+        saveItems();
     }
 
     public StockTransaction buySupply(String supplyName, int quantity, double unitPrice) {
@@ -65,14 +104,8 @@ public final class BuySellService {
         if (budget == null) {
             throw new IllegalArgumentException("Crop budget is required.");
         }
-        InventoryItem crop = getInventoryItem(budget.getCropName());
-        if (crop.getType() != ItemType.CROP) {
-            throw new IllegalArgumentException("Budget must belong to a crop.");
-        }
-        InventoryItem material = getInventoryItem(materialName);
-        if (material.getType() != ItemType.MATERIAL) {
-            throw new IllegalArgumentException("Only materials can be used for a crop.");
-        }
+        InventoryItem crop = getInventoryItem(budget.getCropName(), ItemType.CROP);
+        InventoryItem material = getInventoryItem(materialName, ItemType.MATERIAL);
         if (quantity <= 0) {
             throw new IllegalArgumentException("Quantity must be greater than zero.");
         }
@@ -85,15 +118,28 @@ public final class BuySellService {
 
         // The budget captures the unit price before the material stock changes.
         budget.addMaterial(material, quantity);
-        return record(materialName, ItemType.MATERIAL, TransactionType.USE_MATERIAL,
+        StockTransaction transaction = record(materialName, ItemType.MATERIAL, TransactionType.USE_MATERIAL,
                 quantity, material.getPrice(), crop.getName());
+        saveBudget(budget);
+        return transaction;
     }
 
     public InventoryItem getInventoryItem(String itemName) {
-        InventoryItem item = inventory.get(keyFor(itemName));
+        InventoryItem crop = inventory.get(keyFor(itemName, ItemType.CROP));
+        InventoryItem material = inventory.get(keyFor(itemName, ItemType.MATERIAL));
+        if (crop != null && material != null) {
+            throw new IllegalArgumentException("Specify CROP or MATERIAL for: " + itemName);
+        }
+        InventoryItem item = crop != null ? crop : material;
         if (item == null) {
             throw new IllegalArgumentException("Unknown item: " + itemName);
         }
+        return item;
+    }
+
+    public InventoryItem getInventoryItem(String itemName, ItemType type) {
+        InventoryItem item = inventory.get(keyFor(itemName, type));
+        if (item == null) throw new IllegalArgumentException("Unknown " + type + ": " + itemName);
         return item;
     }
 
@@ -105,13 +151,21 @@ public final class BuySellService {
         return Collections.unmodifiableList(transactions);
     }
 
+    public List<CropBudget> getBudgets() {
+        return List.copyOf(budgets.values());
+    }
+
+    public void saveBudget(CropBudget budget) {
+        if (budget == null) throw new IllegalArgumentException("Crop budget is required.");
+        getInventoryItem(budget.getCropName(), ItemType.CROP);
+        budgets.put(budget.getId(), budget);
+        if (store != null) store.saveBudgets(getBudgets());
+    }
+
     private StockTransaction record(String itemName, ItemType requiredItemType,
                                     TransactionType type, int quantity, double unitPrice,
                                     String relatedCropName) {
-        InventoryItem item = getInventoryItem(itemName);
-        if (item.getType() != requiredItemType) {
-            throw new IllegalArgumentException("Wrong item type for " + type + ": " + itemName);
-        }
+        InventoryItem item = getInventoryItem(itemName, requiredItemType);
         if (!Double.isFinite(unitPrice) || unitPrice < 0) {
             throw new IllegalArgumentException("Unit price must be a nonnegative number.");
         }
@@ -126,10 +180,12 @@ public final class BuySellService {
         }
 
         StockTransaction txn = new StockTransaction(
-                item.getName(), type, quantity, unitPrice, 0.0, "",
+                item.getName(), item.getId(), type, quantity, unitPrice, 0.0, "",
                 LocalDateTime.now(), relatedCropName
         );
         transactions.add(txn);
+        saveItems();
+        if (store != null) store.saveTransactions(getTransactions());
 
         // Notify all observers about the transaction
         for (StockObserver observer : observers) {
@@ -139,22 +195,28 @@ public final class BuySellService {
         return txn;
     }
 
-    private void addInventoryItem(String name, int startingQuantity, double unitPrice,
-                                  boolean crop) {
-        String key = keyFor(name);
+    private void addInventoryItem(String name, ItemType type, int startingQuantity,
+                                  String unit, double unitPrice) {
+        String key = keyFor(name, type);
         if (inventory.containsKey(key)) {
             throw new IllegalArgumentException("Item already exists: " + name);
         }
-        InventoryItem item = crop
-                ? factory.createCrop(name, startingQuantity, unitPrice)
-                : factory.createMaterial(name, startingQuantity, unitPrice);
+        InventoryItem item = type == ItemType.CROP
+                ? factory.createCrop(name, startingQuantity, unit, unitPrice)
+                : factory.createMaterial(name, startingQuantity, unit, unitPrice);
         inventory.put(key, item);
+        saveItems();
     }
 
-    private static String keyFor(String itemName) {
+    private void saveItems() {
+        if (store != null) store.saveItems(getAllItems());
+    }
+
+    private static String keyFor(String itemName, ItemType type) {
         if (itemName == null || itemName.isBlank()) {
             throw new IllegalArgumentException("Item name is required.");
         }
-        return itemName.trim().toLowerCase();
+        if (type == null) throw new IllegalArgumentException("Item type is required.");
+        return type.name() + ":" + itemName.trim().toLowerCase(Locale.ROOT);
     }
 }
