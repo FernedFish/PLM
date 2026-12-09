@@ -7,9 +7,9 @@
 # .idea
 .idea/
 # compiled java classes
-.classes
+*.class
 # json files for integrating javafx
 .vscode/launch.json
 .vscode/settings.json
 # output
-.out/
+out/
