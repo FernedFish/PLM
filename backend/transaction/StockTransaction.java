@@ -2,17 +2,19 @@ package backend.transaction;
 
 import java.time.LocalDateTime;
 
-/** A single buy or sell action recorded by the system. */
+/** A farm supply purchase or a sale of a farmer-grown crop. */
 public record StockTransaction(
-    String cropName,
+    String itemName,
     TransactionType type,
     int quantity,
     double unitPrice,
+    double netProfit,
+    String pricingStrategyName,
     LocalDateTime recordedAt
 ) {
     public StockTransaction {
-        if (cropName == null || cropName.isBlank()) {
-            throw new IllegalArgumentException("Crop name is required.");
+        if (itemName == null || itemName.isBlank()) {
+            throw new IllegalArgumentException("Item name is required.");
         }
         if (type == null) {
             throw new IllegalArgumentException("Transaction type is required.");
