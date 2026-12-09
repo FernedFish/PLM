@@ -1,10 +1,13 @@
 package backend.transaction;
 
 import java.time.LocalDateTime;
+import java.util.UUID;
 
 /** A change to crop or material stock. */
 public record StockTransaction(
+    String id,
     String itemName,
+    String itemId,
     TransactionType type,
     int quantity,
     double unitPrice,
@@ -14,6 +17,9 @@ public record StockTransaction(
     String relatedCropName
 ) {
     public StockTransaction {
+        if (id == null || id.isBlank() || itemId == null || itemId.isBlank()) {
+            throw new IllegalArgumentException("Transaction and item IDs are required.");
+        }
         if (itemName == null || itemName.isBlank()) {
             throw new IllegalArgumentException("Item name is required.");
         }
@@ -33,6 +39,13 @@ public record StockTransaction(
                 && (relatedCropName == null || relatedCropName.isBlank())) {
             throw new IllegalArgumentException("A crop is required when using a material.");
         }
+    }
+
+    public StockTransaction(String itemName, String itemId, TransactionType type,
+            int quantity, double unitPrice, double netProfit, String pricingStrategyName,
+            LocalDateTime recordedAt, String relatedCropName) {
+        this(UUID.randomUUID().toString(), itemName, itemId, type, quantity,
+                unitPrice, netProfit, pricingStrategyName, recordedAt, relatedCropName);
     }
 
     public double getTotalAmount() {
