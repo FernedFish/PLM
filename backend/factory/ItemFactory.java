@@ -5,6 +5,7 @@ import backend.inventory.ItemDescriptor;
 import backend.inventory.ItemType;
 
 import java.util.LinkedHashMap;
+import java.util.Locale;
 import java.util.Map;
 
 public final class ItemFactory {
@@ -14,25 +15,43 @@ public final class ItemFactory {
     public InventoryItem createCrop(
             String cropName,
             int startingQuantity,
+            String unit,
             double price) {
 
         return create(
-                new ItemDescriptor(cropName, ItemType.CROP),
+                new ItemDescriptor(cropName, ItemType.CROP, unit),
                 startingQuantity,
                 price
         );
     }
 
+    /** Compatibility overload for callers that track crops by piece. */
+    public InventoryItem createCrop(
+            String cropName,
+            int startingQuantity,
+            double price) {
+        return createCrop(cropName, startingQuantity, "piece", price);
+    }
+
+    public InventoryItem createMaterial(
+            String materialName,
+            int startingQuantity,
+            String unit,
+            double price) {
+
+        return create(
+                new ItemDescriptor(materialName, ItemType.MATERIAL, unit),
+                startingQuantity,
+                price
+        );
+    }
+
+    /** Compatibility overload for count-based supplies. */
     public InventoryItem createMaterial(
             String materialName,
             int startingQuantity,
             double price) {
-
-        return create(
-                new ItemDescriptor(materialName, ItemType.MATERIAL),
-                startingQuantity,
-                price
-        );
+        return createMaterial(materialName, startingQuantity, "piece", price);
     }
 
     public InventoryItem create(
@@ -46,7 +65,8 @@ public final class ItemFactory {
             );
         }
 
-        String key = descriptor.name().trim().toLowerCase();
+        // a lookup key for an item's type and name
+        String key = keyFor(descriptor.name(), descriptor.type());
 
         if (registry.containsKey(key)) {
             throw new IllegalArgumentException(
@@ -54,10 +74,12 @@ public final class ItemFactory {
             );
         }
 
+        // if item doesn't exist, instantiate new item object
         InventoryItem item = new InventoryItem(
                 descriptor.name(),
                 descriptor.type(),
                 startingQuantity,
+                descriptor.unit(),
                 price
         );
 
@@ -71,8 +93,22 @@ public final class ItemFactory {
             return false;
         }
 
-        return registry.containsKey(
-                name.trim().toLowerCase()
-        );
+        String normalizedName = name.trim().toLowerCase(Locale.ROOT);
+        return registry.values().stream()
+                .anyMatch(item -> item.getName().toLowerCase(Locale.ROOT)
+                        .equals(normalizedName));
+    }
+
+    public boolean exists(String name, ItemType type) {
+        if (name == null || name.isBlank() || type == null) {
+            return false;
+        }
+
+        return registry.containsKey(keyFor(name, type));
+    }
+
+    // returns key-value pair of item and its type
+    private static String keyFor(String name, ItemType type) {
+        return type.name() + ":" + name.trim().toLowerCase(Locale.ROOT);
     }
 }

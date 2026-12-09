@@ -4,6 +4,7 @@ public final class InventoryItem {
 
     private final String name;
     private final ItemType type;
+    private final String unit;
     private final int startingQuantity;
     private int currentQuantity;
     private double price;
@@ -12,15 +13,26 @@ public final class InventoryItem {
             String name,
             ItemType type,
             int startingQuantity,
+            String unit,
             double price) {
 
-        checkItem(name, type, startingQuantity, price);
+        checkItem(name, type, startingQuantity, unit, price);
 
         this.name = name.trim();
         this.type = type;
+        this.unit = unit.trim();
         this.startingQuantity = startingQuantity;
         this.currentQuantity = startingQuantity;
         this.price = price;
+    }
+
+    /** Keeps existing callers working with a count-based unit. */
+    public InventoryItem(
+            String name,
+            ItemType type,
+            int startingQuantity,
+            double price) {
+        this(name, type, startingQuantity, "piece", price);
     }
 
     public String getName() {
@@ -29,6 +41,10 @@ public final class InventoryItem {
 
     public ItemType getType() {
         return type;
+    }
+
+    public String getUnit() {
+        return unit;
     }
 
     public int getStartingQuantity() {
@@ -76,7 +92,12 @@ public final class InventoryItem {
     }
 
     // helper function in validating the components of the CROP
-    private static void checkItem(String name, ItemType type, int startingQuantity, double price ) {
+    private static void checkItem(
+            String name,
+            ItemType type,
+            int startingQuantity,
+            String unit,
+            double price) {
         
         if (name == null || name.isBlank()) {
             throw new IllegalArgumentException(
@@ -86,6 +107,11 @@ public final class InventoryItem {
         if (type == null) {
             throw new IllegalArgumentException(
                     "Item type is required.");
+        }
+
+        if (unit == null || unit.isBlank()) {
+            throw new IllegalArgumentException(
+                    "Item unit is required.");
         }
 
         if (startingQuantity < 0) {
