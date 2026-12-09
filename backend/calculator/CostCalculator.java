@@ -15,6 +15,7 @@ public class CostCalculator {
 
     // Calculates the total cost of growing the crop.
     public double getTotalCost(CropBudget budget) {
+        requireBudget(budget);
 
         return budget.getMaterialCost()
                 + budget.getLaborCost()
@@ -24,6 +25,7 @@ public class CostCalculator {
 
     // Calculates the break-even selling price per unit.
     public double getBreakEvenPrice(CropBudget budget) {
+        requireBudget(budget);
 
         if (budget.getExpectedYield() <= 0) {
             throw new IllegalStateException(
@@ -37,12 +39,7 @@ public class CostCalculator {
 
     // Calculates all results.
     public CalculationResult calculate(CropBudget budget) {
-
-        if (budget == null) {
-            throw new IllegalArgumentException(
-                    "Crop budget is required."
-            );
-        }
+        requireBudget(budget);
 
         if (budget.getExpectedYield() <= 0) {
             throw new IllegalStateException(
@@ -77,5 +74,11 @@ public class CostCalculator {
                 profit,
                 breakEvenPrice
         );
+    }
+
+    private static void requireBudget(CropBudget budget) {
+        if (budget == null) {
+            throw new IllegalArgumentException("Crop budget is required.");
+        }
     }
 }
