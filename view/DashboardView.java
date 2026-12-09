@@ -137,50 +137,22 @@ public class DashboardView {
 
         Button inventoryButton = createMenuButton(
             "INVENTORY",
-            () -> root.setCenter(
-                createSectionMenu(
-                    "INVENTORY",
-                    "ADD CROP",
-                    "ADD MATERIAL",
-                    "EDIT / UPDATE",
-                    "DELETE"
-                )
-            )
+            () -> showPage(new InventoryView(this::showDashboardHome).getView())
         );
 
         Button buySellButton = createMenuButton(
             "BUY & SELL",
-            () -> root.setCenter(
-                createSectionMenu(
-                    "BUY & SELL",
-                    "BUY",
-                    "SELL",
-                    "TRANSACTION HISTORY"
-                )
-            )
+            () -> showPage(new BuySellView(this::showDashboardHome).getView())
         );
 
         Button calculatorButton = createMenuButton(
             "COST CALCULATOR",
-            () -> root.setCenter(
-                createSectionMenu(
-                    "COST CALCULATOR",
-                    "ADD MATERIAL",
-                    "CALCULATE",
-                    "CLEAR"
-                )
-            )
+            () -> showPage(new CalculatorView(this::showDashboardHome).getView())
         );
 
         Button marketTrendButton = createMenuButton(
-            "MARKET TREND",
-            () -> root.setCenter(
-                createSectionMenu(
-                    "MARKET TREND",
-                    "VIEW TREND",
-                    "VIEW MARKET PRICES"
-                )
-            )
+            "CROP TRENDS",
+            () -> showPage(new TrendView(this::showDashboardHome).getView())
         );
 
         VBox menu = new VBox(20);
@@ -204,32 +176,18 @@ public class DashboardView {
     // Dashboard home
     private VBox createDashboardHome() {
 
-        Label title = new Label("MARKET TREND");
+        Label title = new Label("INVENTORY OVERVIEW");
         title.setStyle("-fx-font-size: 22px;");
 
-        Label topTen = new Label("TOP 10 CROPS");
-        topTen.setAlignment(Pos.CENTER);
-        topTen.setMaxWidth(Double.MAX_VALUE);
-        topTen.setPrefHeight(300);
-
-        topTen.setStyle(
-            "-fx-border-color: black;" +
-            "-fx-font-size: 20px;"
+        Label cropInventory = createWireframeBox(
+            "CROP INVENTORY TABLE\nCrop | Starting Quantity | Current Quantity | Unit"
         );
+        cropInventory.setPrefHeight(280);
 
-        Button topHundredButton = new Button("← VIEW TOP 100");
-        topHundredButton.setMaxWidth(Double.MAX_VALUE);
-        topHundredButton.setPrefHeight(55);
-
-        topHundredButton.setStyle(
-            "-fx-background-color: white;" +
-            "-fx-border-color: black;" +
-            "-fx-font-size: 15px;"
+        Label materialInventory = createWireframeBox(
+            "FARM MATERIALS TABLE\nMaterial | Quantity | Unit | Cost"
         );
-
-        topHundredButton.setOnAction(event ->
-            root.setCenter(createTop100Panel())
-        );
+        materialInventory.setPrefHeight(200);
 
         VBox content = new VBox(20);
         content.setPadding(new Insets(20));
@@ -237,8 +195,8 @@ public class DashboardView {
 
         content.getChildren().addAll(
             title,
-            topTen,
-            topHundredButton
+            cropInventory,
+            materialInventory
         );
 
         return content;
@@ -476,9 +434,7 @@ public class DashboardView {
             "-fx-font-size: 13px;"
         );
 
-        backButton.setOnAction(event ->
-            root.setCenter(createDashboardHome())
-        );
+        backButton.setOnAction(event -> showDashboardHome());
 
         return backButton;
     }
@@ -595,5 +551,14 @@ public class DashboardView {
         );
 
         return box;
+    }
+
+    private void showDashboardHome() {
+        showPage(createDashboardHome());
+    }
+
+    private void showPage(javafx.scene.Parent page) {
+        root.setCenter(page);
+        BorderPane.setMargin(page, new Insets(25, 0, 0, 0));
     }
 }
