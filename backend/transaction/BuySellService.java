@@ -1,5 +1,6 @@
 package backend.transaction;
 
+import backend.calculator.CropBudget;
 import backend.factory.ItemFactory;
 import backend.inventory.InventoryItem;
 import backend.inventory.ItemType;
@@ -46,12 +47,46 @@ public final class BuySellService {
 
     public StockTransaction buySupply(String supplyName, int quantity, double unitPrice) {
         return record(supplyName, ItemType.MATERIAL, TransactionType.BUY,
-                quantity, unitPrice);
+                quantity, unitPrice, null);
     }
 
     public StockTransaction sellCrop(String cropName, int quantity, double unitPrice) {
         return record(cropName, ItemType.CROP, TransactionType.SELL,
-                quantity, unitPrice);
+                quantity, unitPrice, null);
+    }
+
+    public StockTransaction harvestCrop(String cropName, int quantity) {
+        return record(cropName, ItemType.CROP, TransactionType.HARVEST,
+                quantity, 0.0, null);
+    }
+
+    public StockTransaction useMaterialForCrop(
+            String materialName, int quantity, CropBudget budget) {
+        if (budget == null) {
+            throw new IllegalArgumentException("Crop budget is required.");
+        }
+        InventoryItem crop = getInventoryItem(budget.getCropName());
+        if (crop.getType() != ItemType.CROP) {
+            throw new IllegalArgumentException("Budget must belong to a crop.");
+        }
+        InventoryItem material = getInventoryItem(materialName);
+        if (material.getType() != ItemType.MATERIAL) {
+            throw new IllegalArgumentException("Only materials can be used for a crop.");
+        }
+        if (quantity <= 0) {
+            throw new IllegalArgumentException("Quantity must be greater than zero.");
+        }
+        if (quantity > material.getCurrentQuantity()) {
+            throw new IllegalStateException("Not enough " + material.getName() + " in stock.");
+        }
+        if (!Double.isFinite(material.getPrice()) || material.getPrice() < 0) {
+            throw new IllegalArgumentException("Material price must be a nonnegative number.");
+        }
+
+        // The budget captures the unit price before the material stock changes.
+        budget.addMaterial(material, quantity);
+        return record(materialName, ItemType.MATERIAL, TransactionType.USE_MATERIAL,
+                quantity, material.getPrice(), crop.getName());
     }
 
     public InventoryItem getInventoryItem(String itemName) {
@@ -71,26 +106,28 @@ public final class BuySellService {
     }
 
     private StockTransaction record(String itemName, ItemType requiredItemType,
-                                    TransactionType type, int quantity, double unitPrice) {
+                                    TransactionType type, int quantity, double unitPrice,
+                                    String relatedCropName) {
         InventoryItem item = getInventoryItem(itemName);
         if (item.getType() != requiredItemType) {
-            throw new IllegalArgumentException(type == TransactionType.BUY
-                    ? "Only farm supplies can be purchased through this operation: " + itemName
-                    : "Only crops can be sold through this operation: " + itemName);
+            throw new IllegalArgumentException("Wrong item type for " + type + ": " + itemName);
         }
-        if (unitPrice < 0) {
-            throw new IllegalArgumentException("Unit price cannot be negative.");
+        if (!Double.isFinite(unitPrice) || unitPrice < 0) {
+            throw new IllegalArgumentException("Unit price must be a nonnegative number.");
         }
 
-        if (type == TransactionType.BUY) {
-            item.addStock(quantity);
-            item.setPrice(unitPrice);
-        } else {
-            item.removeStock(quantity);
+        switch (type) {
+            case BUY -> {
+                item.addStock(quantity);
+                item.setPrice(unitPrice);
+            }
+            case HARVEST -> item.addStock(quantity);
+            case SELL, USE_MATERIAL -> item.removeStock(quantity);
         }
 
         StockTransaction txn = new StockTransaction(
-                item.getName(), type, quantity, unitPrice, 0.0, "", LocalDateTime.now()
+                item.getName(), type, quantity, unitPrice, 0.0, "",
+                LocalDateTime.now(), relatedCropName
         );
         transactions.add(txn);
 
