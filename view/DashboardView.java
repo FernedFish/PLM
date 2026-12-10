@@ -2,6 +2,7 @@
 package view;
 import backend.transaction.BuySellService;
 import backend.observer.LowStockAlertObserver;
+import backend.observer.StockObserver;
 import javafx.application.Platform;
 import javafx.scene.control.Alert;
 
@@ -22,6 +23,7 @@ public class DashboardView {
 
     private final BorderPane root;
     private final BuySellService service;
+    private final StockObserver lowStockObserver;
 
     public DashboardView() {
         this(new BuySellService());
@@ -30,13 +32,14 @@ public class DashboardView {
     public DashboardView(BuySellService service) {
         if (service == null) throw new IllegalArgumentException("Service is required.");
         this.service = service;
-        service.addObserver(new LowStockAlertObserver(5, message -> {
+        lowStockObserver = new LowStockAlertObserver(5, message -> {
             if (Platform.isFxApplicationThread()) {
                 showLowStockAlert(message);
             } else {
                 Platform.runLater(() -> showLowStockAlert(message));
             }
-        }));
+        });
+        service.addObserver(lowStockObserver);
         root = new BorderPane();
         root.setPadding(new Insets(20));
 
@@ -172,6 +175,11 @@ public class DashboardView {
             () -> showPage(new TrendView(this::showDashboardHome, service).getView())
         );
 
+        Button backToLoginButton = createMenuButton(
+            "← BACK TO LOGIN",
+            this::goBackToLogin
+        );
+
         VBox menu = new VBox(20);
         menu.setPadding(new Insets(20));
         menu.setPrefWidth(260);
@@ -184,7 +192,8 @@ public class DashboardView {
             inventoryButton,
             buySellButton,
             calculatorButton,
-            marketTrendButton
+            marketTrendButton,
+            backToLoginButton
         );
 
         return menu;
@@ -568,6 +577,13 @@ public class DashboardView {
         );
 
         return box;
+    }
+
+    // Back to the login page
+    private void goBackToLogin() {
+        // Stop this dashboard's low-stock alerts so they don't stack up
+        // every time the user logs in again.
+        root.getScene().setRoot(new LoginView(service).getView());
     }
 
     private void showDashboardHome() {
