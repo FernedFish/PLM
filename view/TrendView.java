@@ -1,59 +1,220 @@
 package view;
 
-import backend.transaction.BuySellService;
-import backend.trend.CropTrend;
-import javafx.scene.Parent;
+import backend.quarter.QuarterPeriod;
+import backend.trend.CropTrend.CropReport;
+import backend.trend.CropTrend.QuarterRow;
+import controller.TrendController;
 
+import javafx.beans.property.ReadOnlyStringWrapper;
+import javafx.collections.FXCollections;
+import javafx.geometry.Insets;
+import javafx.scene.Node;
+import javafx.scene.chart.BarChart;
+import javafx.scene.chart.CategoryAxis;
+import javafx.scene.chart.NumberAxis;
+import javafx.scene.chart.XYChart;
+import javafx.scene.control.CheckBox;
+import javafx.scene.control.Label;
+import javafx.scene.control.TableColumn;
+import javafx.scene.control.TableView;
+import javafx.scene.layout.VBox;
+
+import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
-import java.util.Locale;
+import java.util.Map;
+import java.util.function.Function;
 
+/**
+ * The MARKET TREND screen: ranking table, bar chart, season recommendation
+ * and the quarterly breakdown (keyed by year + quarter).
+ */
 public class TrendView {
 
-    private final Parent view;
+    private static final String TITLE_STYLE = "-fx-font-size: 22px;";
+    private static final String CAPTION_STYLE = "-fx-font-size: 12px; -fx-font-weight: bold;";
+    private static final String MONO_STYLE = "-fx-font-family: 'Consolas'; -fx-font-size: 12px;";
+    private static final String BOX_STYLE = "-fx-border-color: black; -fx-border-width: 1;";
 
-    public TrendView(Runnable onBack) {
-        view = ScreenTemplate.create(
-                "CROP TRENDS",
-                List.of(
-                        "CROP PERFORMANCE TABLE\nCrop | Harvested | Sold | Share Sold | Revenue",
-                        "MOST SOLD CROP",
-                        "LEAST SOLD CROP",
-                        "SALES BY GROWING PERIOD CHART"
-                ),
-                onBack
+    private final TrendController controller;
+
+    public TrendView(TrendController controller) {
+        if (controller == null) {
+            throw new IllegalArgumentException("Controller is required.");
+        }
+
+        this.controller = controller;
+    }
+
+    public VBox createPanel(String action) {
+        return "VIEW TREND".equals(action)
+                ? buildTrend()
+                : new VBox(10, new Label(
+                        "Market prices need an outside price source (user input). Not built yet."));
+    }
+
+    private VBox buildTrend() {
+
+        // ----- ranking table -----
+        TableView<CropReport> table = new TableView<>();
+        table.setPlaceholder(new Label("No crops yet."));
+        table.setPrefHeight(220);
+
+        table.getColumns().add(column("Crop", r -> r.name(), 120));
+        table.getColumns().add(column("Sold", r -> String.valueOf(r.sold()), 70));
+        table.getColumns().add(column("Available", r -> String.valueOf(r.totalAvailable()), 90));
+        table.getColumns().add(column("Ratio", r -> String.format("%.1f%%", r.ratio()), 80));
+        table.getColumns().add(column("Status", CropReport::status, 120));
+        table.getColumns().add(column("Revenue", r -> String.format("₱%.2f", r.revenue()), 120));
+
+        // ----- chart -----
+        BarChart<String, Number> chart = new BarChart<>(new CategoryAxis(), new NumberAxis());
+        chart.setLegendVisible(false);
+        chart.setAnimated(false);
+        chart.setPrefHeight(260);
+        chart.setTitle("TOP CROPS BY UNITS SOLD");
+
+        // ----- text areas -----
+        Label recommendation = new Label("");
+        recommendation.setWrapText(true);
+
+        Label quarterly = new Label("");
+        quarterly.setStyle(MONO_STYLE);
+        quarterly.setWrapText(true);
+
+        VBox quarterlyBox = new VBox(quarterly);
+        quarterlyBox.setPadding(new Insets(12));
+        quarterlyBox.setStyle(BOX_STYLE);
+
+        CheckBox thisYear = new CheckBox("This year only");
+
+        Runnable refresh = () -> {
+            Integer year = thisYear.isSelected() ? LocalDate.now().getYear() : null;
+            List<CropReport> reports = controller.reports(year);
+
+            table.setItems(FXCollections.observableArrayList(reports));
+
+            List<CropReport> bySold = new ArrayList<>(reports);
+            bySold.sort(Comparator.comparingInt(CropReport::sold).reversed());
+
+            XYChart.Series<String, Number> series = new XYChart.Series<>();
+
+            for (int i = 0; i < Math.min(10, bySold.size()); i++) {
+                CropReport report = bySold.get(i);
+                series.getData().add(new XYChart.Data<>(report.name(), report.sold()));
+            }
+
+            chart.getData().clear();
+            chart.getData().add(series);
+
+            if (reports.isEmpty()) {
+                recommendation.setText("No crops in inventory yet.");
+            } else {
+                CropReport best = reports.get(0);
+                CropReport worst = reports.get(reports.size() - 1);
+
+                recommendation.setText(String.format(
+                        "INVEST NEXT SEASON: %s (%.1f%% sold, ₱%.2f revenue)%n"
+                      + "AVOID / REDUCE:     %s (%.1f%% sold, ₱%.2f revenue)",
+                        best.name(), best.ratio(), best.revenue(),
+                        worst.name(), worst.ratio(), worst.revenue()));
+            }
+
+            quarterly.setText(quarterlyText());
+        };
+
+        thisYear.setOnAction(event -> refresh.run());
+        refresh.run();
+
+        return panel(
+                heading("MARKET TREND"),
+                recommendation,
+                thisYear,
+                chart,
+                caption("CROP RANKING"),
+                table,
+                caption("QUARTERLY BREAKDOWN"),
+                quarterlyBox
         );
     }
 
-    public TrendView(Runnable onBack, BuySellService service) {
-        if (service == null) throw new IllegalArgumentException("Service is required.");
-        CropTrend.Report report = CropTrend.analyze(
-                service.getAllItems(), service.getTransactions());
-        List<String> sections = new ArrayList<>();
-        StringBuilder crops = new StringBuilder("CROP PERFORMANCE TABLE\n");
-        if (report.crops().isEmpty()) crops.append("No crops added yet.");
-        for (CropTrend.CropPerformance crop : report.crops()) {
-            crops.append(String.format(Locale.ROOT,
-                    "%n%s: %d sold / %d available (%.1f%%), revenue ₱%.2f, estimated profit ₱%.2f",
-                    crop.name(), crop.sold(), crop.available(), crop.soldPercent(),
-                    crop.revenue(), crop.estimatedProfit()));
+    private String quarterlyText() {
+
+        List<QuarterRow> rows = controller.quarterly();
+
+        if (rows.isEmpty()) {
+            return "No sales recorded yet.";
         }
-        sections.add(crops.toString());
-        sections.add("MOST SOLD CROP\n"
-                + (report.mostSoldCrop() == null ? "No clear leader yet." : report.mostSoldCrop()));
-        sections.add("LEAST SOLD CROP\n"
-                + (report.leastSoldCrop() == null ? "No clear lowest crop yet." : report.leastSoldCrop()));
-        StringBuilder quarters = new StringBuilder("SALES BY YEAR AND QUARTER\n");
-        if (report.quarters().isEmpty()) quarters.append("No sales recorded yet.");
-        for (CropTrend.QuarterSales period : report.quarters()) {
-            quarters.append(String.format(Locale.ROOT, "%n%s — %s: %d sold, ₱%.2f revenue",
-                    period.period(), period.cropName(), period.sold(), period.revenue()));
+
+        List<String> crops = controller.cropsInQuarters(rows);
+        Map<String, QuarterPeriod> best = controller.bestQuarterPerCrop();
+
+        StringBuilder text = new StringBuilder("QUARTERLY SALES\n");
+        text.append(String.format("%-10s", "Quarter"));
+
+        for (String crop : crops) {
+            text.append(String.format(" %-12s", crop));
         }
-        sections.add(quarters.toString());
-        view = ScreenTemplate.create("CROP TRENDS", sections, onBack);
+
+        text.append('\n');
+
+        for (QuarterRow row : rows) {
+            text.append(String.format("%-10s", row.period()));
+
+            for (String crop : crops) {
+                int quantity = row.soldByCrop().getOrDefault(crop, 0);
+                text.append(String.format(" %-12s", quantity == 0 ? "-" : quantity));
+            }
+
+            text.append('\n');
+        }
+
+        text.append("\nBEST QUARTER PER CROP\n");
+
+        for (String crop : crops) {
+            QuarterPeriod period = best.get(crop);
+
+            if (period != null) {
+                text.append(String.format("  %-14s -> %s%n", crop, period));
+            }
+        }
+
+        return text.toString().trim();
     }
 
-    public Parent getView() {
-        return view;
+    // ----- helpers -----
+
+    private static TableColumn<CropReport, String> column(
+            String title,
+            Function<CropReport, String> text,
+            double width) {
+
+        TableColumn<CropReport, String> column = new TableColumn<>(title);
+
+        column.setCellValueFactory(
+                cell -> new ReadOnlyStringWrapper(text.apply(cell.getValue())));
+        column.setPrefWidth(width);
+
+        return column;
+    }
+
+    private static VBox panel(Node... children) {
+        VBox content = new VBox(15);
+        content.setPadding(new Insets(20));
+        content.getChildren().addAll(children);
+        return content;
+    }
+
+    private static Label heading(String text) {
+        Label label = new Label(text);
+        label.setStyle(TITLE_STYLE);
+        return label;
+    }
+
+    private static Label caption(String text) {
+        Label label = new Label(text);
+        label.setStyle(CAPTION_STYLE);
+        return label;
     }
 }

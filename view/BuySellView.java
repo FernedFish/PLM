@@ -1,26 +1,217 @@
 package view;
 
-import javafx.scene.Parent;
+import backend.transaction.StockTransaction;
+import backend.transaction.TransactionType;
+import controller.BuySellController;
+import controller.BuySellController.ItemRow;
+import controller.BuySellController.Result;
 
-import java.util.List;
+import javafx.beans.property.ReadOnlyStringWrapper;
+import javafx.collections.FXCollections;
+import javafx.geometry.Insets;
+import javafx.scene.control.Alert;
+import javafx.scene.control.Button;
+import javafx.scene.control.ComboBox;
+import javafx.scene.control.Label;
+import javafx.scene.control.TableColumn;
+import javafx.scene.control.TableView;
+import javafx.scene.control.TextField;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.VBox;
 
+import java.time.format.DateTimeFormatter;
+import java.util.function.Function;
+
+/**
+ * The BUY, SELL and TRANSACTION HISTORY screens.
+ *
+ * This class only builds JavaFX nodes and reacts to clicks.
+ * All real work is done by BuySellController -> BuySellService.
+ */
 public class BuySellView {
 
-    private final Parent view;
+    private static final DateTimeFormatter TIME_FORMAT =
+            DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
 
-    public BuySellView(Runnable onBack) {
-        view = ScreenTemplate.create(
-                "BUY & SELL",
-                List.of(
-                        "SELL GROWN CROP FORM\nSelect Crop | Quantity | Unit | Selling Price",
-                        "BUY FARM MATERIAL FORM\nSelect Material | Quantity | Unit | Cost",
-                        "TRANSACTION HISTORY TABLE\nDate | Type | Crop or Material | Quantity | Amount"
-                ),
-                onBack
+    private static final String BUTTON_STYLE =
+            "-fx-background-color: white;" +
+            "-fx-border-color: black;" +
+            "-fx-font-size: 15px;";
+
+    private final BuySellController controller;
+
+    public BuySellView(BuySellController controller) {
+        this.controller = controller;
+    }
+
+    /** Returns the screen for one action of the BUY & SELL section. */
+    public VBox createPanel(String action) {
+
+        switch (action) {
+
+            case "BUY":
+                return createTradePanel(TransactionType.BUY);
+
+            case "SELL":
+                return createTradePanel(TransactionType.SELL);
+
+            case "TRANSACTION HISTORY":
+                return createHistoryPanel();
+
+            default:
+                return new VBox(new Label("Unknown action: " + action));
+        }
+    }
+
+    // BUY / SELL form
+    private VBox createTradePanel(TransactionType type) {
+
+        boolean isBuy = (type == TransactionType.BUY);
+
+        Label title = new Label(isBuy ? "BUY" : "SELL");
+        title.setStyle("-fx-font-size: 22px;");
+
+        ComboBox<String> itemBox = new ComboBox<>();
+        itemBox.setPromptText("Select product");
+        itemBox.setMaxWidth(Double.MAX_VALUE);
+
+        for (ItemRow row : controller.items()) {
+            itemBox.getItems().add(row.name());
+        }
+
+        Label stockInfo = new Label("");
+
+        TextField quantityField = new TextField();
+        quantityField.setPromptText("Quantity (whole number)");
+
+        TextField priceField = new TextField();
+        priceField.setPromptText(
+            isBuy ? "Buying price per unit" : "Selling price per unit"
+        );
+
+        Label status = new Label("");
+        status.setWrapText(true);
+
+        // Show the current stock whenever a product is picked
+        itemBox.valueProperty().addListener(
+            (observable, oldValue, newValue) -> refreshStockInfo(newValue, stockInfo)
+        );
+
+        Button submit = new Button(isBuy ? "CONFIRM BUY" : "CONFIRM SELL");
+        submit.setPrefHeight(45);
+        submit.setStyle(BUTTON_STYLE);
+
+        submit.setOnAction(event -> {
+
+            Result result = isBuy
+                ? controller.buy(itemBox.getValue(),
+                                 quantityField.getText(),
+                                 priceField.getText())
+                : controller.sell(itemBox.getValue(),
+                                  quantityField.getText(),
+                                  priceField.getText());
+
+            status.setStyle(
+                result.success()
+                    ? "-fx-text-fill: #1B7F3B;"
+                    : "-fx-text-fill: #B3261E;"
+            );
+            status.setText(result.message());
+
+            if (result.success()) {
+                quantityField.clear();
+                refreshStockInfo(itemBox.getValue(), stockInfo);
+
+                // Observer pattern: low-stock alerts raised during this sale
+                if (!result.alerts().isEmpty()) {
+                    showAlert(String.join("\n", result.alerts()));
+                }
+            }
+        });
+
+        VBox content = new VBox(15);
+        content.setPadding(new Insets(20));
+
+        content.getChildren().addAll(
+            title,
+            itemBox,
+            stockInfo,
+            quantityField,
+            priceField,
+            submit,
+            status
+        );
+
+        return content;
+    }
+
+    // Transaction history table
+    private VBox createHistoryPanel() {
+
+        Label title = new Label("TRANSACTION HISTORY");
+        title.setStyle("-fx-font-size: 22px;");
+
+        TableView<StockTransaction> table = new TableView<>();
+        table.setPlaceholder(new Label("No transactions yet."));
+
+        table.getColumns().add(column("Date",
+            t -> t.recordedAt().format(TIME_FORMAT), 150));
+        table.getColumns().add(column("Item",
+            t -> t.cropName(), 150));
+        table.getColumns().add(column("Type",
+            t -> t.type().toString(), 80));
+        table.getColumns().add(column("Quantity",
+            t -> String.valueOf(t.quantity()), 90));
+        table.getColumns().add(column("Unit price",
+            t -> String.format("₱%.2f", t.unitPrice()), 110));
+        table.getColumns().add(column("Total",
+            t -> String.format("₱%.2f", t.getTotalAmount()), 120));
+
+        table.setItems(FXCollections.observableArrayList(controller.history()));
+
+        VBox.setVgrow(table, Priority.ALWAYS);
+
+        VBox content = new VBox(15);
+        content.setPadding(new Insets(20));
+        content.getChildren().addAll(title, table);
+
+        return content;
+    }
+
+    // One text column of the history table
+    private static TableColumn<StockTransaction, String> column(
+        String title,
+        Function<StockTransaction, String> text,
+        double width
+    ) {
+
+        TableColumn<StockTransaction, String> column = new TableColumn<>(title);
+
+        column.setCellValueFactory(
+            cell -> new ReadOnlyStringWrapper(text.apply(cell.getValue()))
+        );
+        column.setPrefWidth(width);
+
+        return column;
+    }
+
+    private void refreshStockInfo(String itemName, Label stockInfo) {
+
+        stockInfo.setText(
+            controller.find(itemName)
+                .map(row -> String.format(
+                    "In stock: %d   |   Price on record: ₱%.2f",
+                    row.quantity(), row.price()))
+                .orElse("")
         );
     }
 
-    public Parent getView() {
-        return view;
+    private void showAlert(String text) {
+
+        Alert alert = new Alert(Alert.AlertType.WARNING);
+        alert.setTitle("Low stock");
+        alert.setHeaderText(null);
+        alert.setContentText(text);
+        alert.showAndWait();
     }
 }

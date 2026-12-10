@@ -3,32 +3,37 @@ package backend.observer;
 import backend.inventory.InventoryItem;
 import backend.transaction.StockTransaction;
 import backend.transaction.TransactionType;
+
 import java.util.function.Consumer;
 
 public class LowStockAlertObserver implements StockObserver {
 
     private final int lowStockThreshold;
-    private final Consumer<String> alert;
+    private final Consumer<String> alertSink;   // where the alert text goes (console, GUI, ...)
 
+    // Old behaviour: print to the console.
     public LowStockAlertObserver(int lowStockThreshold) {
-        this(lowStockThreshold, System.out::println);
+        this(lowStockThreshold, message -> System.out.println(" [LOW STOCK ALERT] " + message));
     }
 
-    public LowStockAlertObserver(int lowStockThreshold, Consumer<String> alert) {
-        if (lowStockThreshold < 0 || alert == null) {
-            throw new IllegalArgumentException("A nonnegative threshold and alert handler are required.");
+    // New: let the caller decide what to do with the message (e.g. show it in the GUI).
+    public LowStockAlertObserver(int lowStockThreshold, Consumer<String> alertSink) {
+        if (alertSink == null) {
+            throw new IllegalArgumentException("Alert sink is required.");
         }
+
         this.lowStockThreshold = lowStockThreshold;
-        this.alert = alert;
+        this.alertSink = alertSink;
     }
 
     @Override
     public void onTransaction(StockTransaction transaction, InventoryItem item) {
-        if ((transaction.type() == TransactionType.SELL
-                || transaction.type() == TransactionType.USE_MATERIAL)
-                && item.getCurrentQuantity() <= lowStockThreshold) {
-            alert.accept(item.getName() + " is running low: "
-                    + item.getCurrentQuantity() + " " + item.getUnit() + " left.");
+        // Only care if we just sold something
+        if (transaction.type() == TransactionType.SELL) {
+            if (item.getCurrentQuantity() <= lowStockThreshold) {
+                alertSink.accept(item.getName() + " is running low! Only "
+                                 + item.getCurrentQuantity() + " left.");
+            }
         }
     }
 }

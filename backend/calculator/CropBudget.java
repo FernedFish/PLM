@@ -2,18 +2,16 @@ package backend.calculator;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.UUID;
 import backend.quarter.Quarter;
-import backend.inventory.InventoryItem;
-import backend.inventory.ItemType;
 
 // Stores the costs and expected yield for growing one crop.
 public class CropBudget {
 
-    private final String id;
     private final String cropName;
 
-    private final List<MaterialUsage> materials = new ArrayList<>();
+    private final List<String> materialNames = new ArrayList<>();
+    private final List<Double> materialQuantities = new ArrayList<>();
+    private final List<Double> materialPrices = new ArrayList<>();
 
     private double laborCost;
     private double waterCost;
@@ -26,23 +24,11 @@ public class CropBudget {
     private Quarter q;
 
     public CropBudget(String cropName) {
-        this(UUID.randomUUID().toString(), cropName);
-    }
-
-    public CropBudget(String id, String cropName) {
-        if (id == null || id.isBlank()) {
-            throw new IllegalArgumentException("Budget ID is required.");
-        }
         if (cropName == null || cropName.isBlank()) {
             throw new IllegalArgumentException("Crop name is required.");
         }
 
-        this.id = id;
         this.cropName = cropName.trim();
-    }
-
-    public String getId() {
-        return id;
     }
 
     // quarter
@@ -61,46 +47,35 @@ public class CropBudget {
 
     // mats
 
-    /** Adds an amount of a farm material using its current inventory price and unit. */
-    public void addMaterial(InventoryItem material, double quantityUsed) {
-        if (material == null) {
-            throw new IllegalArgumentException("Material is required.");
-        }
-        if (material.getType() != ItemType.MATERIAL) {
-            throw new IllegalArgumentException("Only materials can be added as growing costs.");
-        }
-
-        addMaterial(
-                material.getName(),
-                quantityUsed,
-                material.getUnit(),
-                material.getPrice()
-        );
-    }
-
-    /** quantityUsed and unitPrice must use the material's unit. */
-    public void addMaterial(
-            String name,
-            double quantityUsed,
-            String unit,
-            double unitPrice) {
-
-        materials.add(new MaterialUsage(name, quantityUsed, unit, unitPrice));
-    }
-
-    /** Compatibility overload for materials counted as individual pieces. */
+    // quantity = amount of material used
+    // price = price per unit
     public void addMaterial(String name, double quantity, double price) {
-        addMaterial(name, quantity, "piece", price);
+
+        if (name == null || name.isBlank()) {
+            throw new IllegalArgumentException("Material name is required.");
+        }
+
+        if (quantity < 0 || price < 0) {
+            throw new IllegalArgumentException(
+                    "Quantity and price cannot be negative."
+            );
+        }
+
+        materialNames.add(name.trim());
+        materialQuantities.add(quantity);
+        materialPrices.add(price);
     }
 
     public double getMaterialCost() {
-        return materials.stream()
-                .mapToDouble(MaterialUsage::getTotalCost)
-                .sum();
-    }
 
-    public List<MaterialUsage> getMaterials() {
-        return List.copyOf(materials);
+        double total = 0;
+
+        for (int i = 0; i < materialNames.size(); i++) {
+            total += materialQuantities.get(i)
+                    * materialPrices.get(i);
+        }
+
+        return total;
     }
 
     // -crop name
@@ -110,19 +85,15 @@ public class CropBudget {
     }
 
     public List<String> getMaterialNames() {
-        return materials.stream().map(MaterialUsage::name).toList();
+        return List.copyOf(materialNames);
     }
 
     public List<Double> getMaterialQuantities() {
-        return materials.stream().map(MaterialUsage::quantity).toList();
+        return List.copyOf(materialQuantities);
     }
 
     public List<Double> getMaterialPrices() {
-        return materials.stream().map(MaterialUsage::unitPrice).toList();
-    }
-
-    public List<String> getMaterialUnits() {
-        return materials.stream().map(MaterialUsage::unit).toList();
+        return List.copyOf(materialPrices);
     }
 
     // other costs
@@ -201,34 +172,5 @@ public class CropBudget {
         }
 
         return value;
-    }
-
-    /** A snapshot of how much of one material was assigned to this crop budget. */
-    public record MaterialUsage(
-            String name,
-            double quantity,
-            String unit,
-            double unitPrice) {
-
-        public MaterialUsage {
-            if (name == null || name.isBlank()) {
-                throw new IllegalArgumentException("Material name is required.");
-            }
-            if (quantity <= 0) {
-                throw new IllegalArgumentException("Material quantity must be greater than zero.");
-            }
-            if (unit == null || unit.isBlank()) {
-                throw new IllegalArgumentException("Material unit is required.");
-            }
-            if (unitPrice < 0) {
-                throw new IllegalArgumentException("Material price cannot be negative.");
-            }
-            name = name.trim();
-            unit = unit.trim();
-        }
-
-        public double getTotalCost() {
-            return quantity * unitPrice;
-        }
     }
 }

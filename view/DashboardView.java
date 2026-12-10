@@ -1,490 +1,121 @@
 package view;
 
-import backend.observer.LowStockAlertObserver;
-import backend.transaction.BuySellService;
-
-import javafx.animation.Animation;
-import javafx.animation.FadeTransition;
-import javafx.animation.ParallelTransition;
-import javafx.animation.ScaleTransition;
-import javafx.animation.TranslateTransition;
-import javafx.application.Platform;
+import app.AppContext;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
-import javafx.scene.CacheHint;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
-import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
-import javafx.scene.control.Tooltip;
-import javafx.scene.effect.DropShadow;
-import javafx.scene.image.Image;
-import javafx.scene.image.ImageView;
+import javafx.scene.control.ScrollPane;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
-import javafx.scene.layout.Region;
-import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
-import javafx.scene.paint.Color;
-import javafx.scene.shape.Circle;
-import javafx.scene.shape.Polygon;
-import javafx.scene.shape.Rectangle;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
-import javafx.util.Duration;
-
-import java.io.File;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.function.Supplier;
 
 public class DashboardView {
 
-    /**
-     * Put your logo here (PNG with a transparent background works best).
-     * If the file doesn't exist yet, a placeholder in the login-page style is shown.
-     */
-    private static final String LOGO_PATH = "assets/plm-logo-icon.png";
-
-    // ===== Shared look (taken from the login page) =====
-    private static final String BACKGROUND_STYLE =
-        "-fx-background-color: linear-gradient(" +
-        "to bottom right, #080F0C, #10251A, #07100C);";
-
-    private static final String CARD_STYLE =
-        "-fx-background-color: rgba(20, 35, 27, 0.82);" +
-        "-fx-background-radius: 18;" +
-        "-fx-border-color: rgba(110, 190, 135, 0.25);" +
-        "-fx-border-radius: 18;" +
-        "-fx-border-width: 1;";
-
-    private static final String CARD_HOVER_STYLE =
-        "-fx-background-color: rgba(22, 40, 30, 0.88);" +
-        "-fx-background-radius: 18;" +
-        "-fx-border-color: rgba(110, 190, 135, 0.55);" +
-        "-fx-border-radius: 18;" +
-        "-fx-border-width: 1;";
-
-    private static final String MENU_BASE =
-        "-fx-background-color: rgba(28, 52, 38, 0.70);" +
-        "-fx-background-radius: 12;" +
-        "-fx-border-color: rgba(110, 190, 135, 0.28);" +
-        "-fx-border-radius: 12;" +
-        "-fx-text-fill: #DDEBDF;" +
-        "-fx-font-size: 15px;" +
-        "-fx-font-weight: bold;" +
-        "-fx-padding: 0 0 0 24;" +
-        "-fx-cursor: hand;";
-
-    private static final String MENU_HOVER =
-        "-fx-background-color: rgba(44, 164, 93, 0.30);" +
-        "-fx-background-radius: 12;" +
-        "-fx-border-color: #4BBE76;" +
-        "-fx-border-radius: 12;" +
-        "-fx-text-fill: white;" +
-        "-fx-font-size: 15px;" +
-        "-fx-font-weight: bold;" +
-        "-fx-padding: 0 0 0 24;" +
-        "-fx-cursor: hand;";
-
-    private static final String MENU_ACTIVE =
-        "-fx-background-color: #21834B;" +
-        "-fx-background-radius: 12;" +
-        "-fx-border-color: #4BBE76;" +
-        "-fx-border-radius: 12;" +
-        "-fx-text-fill: white;" +
-        "-fx-font-size: 15px;" +
-        "-fx-font-weight: bold;" +
-        "-fx-padding: 0 0 0 24;" +
-        "-fx-cursor: hand;" +
-        "-fx-effect: dropshadow(gaussian, rgba(40, 190, 100, 0.45), 18, 0.2, 0, 0);";
-
-    private final StackPane shell;      // background + content
-    private final BorderPane root;      // header / menu / center
-    private final BuySellService service;
-
-    // Animations
-    private final List<Animation> backgroundAnimations = new ArrayList<>();
-    private final List<Animation> pendingEntrance = new ArrayList<>();
-    private boolean shown = false;
-
-    // Menu state
-    private final List<Button> menuButtons = new ArrayList<>();
-    private Button activeMenuButton;
-
-    // Set to false when leaving the dashboard so old low-stock alerts stay quiet
-    private boolean active = true;
+    private final BorderPane root;
 
     public DashboardView() {
-        this(new BuySellService());
-    }
-
-    public DashboardView(BuySellService service) {
-        if (service == null) throw new IllegalArgumentException("Service is required.");
-        this.service = service;
-
-        service.addObserver(new LowStockAlertObserver(5, message -> {
-            if (!active) return;
-            if (Platform.isFxApplicationThread()) {
-                showLowStockAlert(message);
-            } else {
-                Platform.runLater(() -> showLowStockAlert(message));
-            }
-        }));
 
         root = new BorderPane();
-        root.setPadding(new Insets(25, 30, 25, 30));
-        root.setStyle("-fx-background-color: transparent;");
+        root.setPadding(new Insets(20));
 
         root.setTop(createHeader());
         root.setLeft(createMainMenu());
         root.setCenter(createDashboardHome());
 
-        BorderPane.setMargin(root.getLeft(), new Insets(25, 25, 0, 0));
-        BorderPane.setMargin(root.getCenter(), new Insets(25, 0, 0, 0));
+        BorderPane.setMargin(
+            root.getLeft(),
+            new Insets(25, 20, 0, 0)
+        );
 
-        shell = new StackPane(createGeometricBackground(), root);
-        shell.setStyle(BACKGROUND_STYLE);
-
-        // Start the animations once the screen is actually on display
-        shell.sceneProperty().addListener((obs, oldScene, newScene) -> {
-            if (newScene != null && !shown) {
-                shown = true;
-                backgroundAnimations.forEach(Animation::play);
-                pendingEntrance.forEach(Animation::play);
-                pendingEntrance.clear();
-            }
-        });
+        BorderPane.setMargin(
+            root.getCenter(),
+            new Insets(25, 0, 0, 0)
+        );
     }
 
     public Parent getView() {
-        return shell;
+        return root;
     }
 
-    // =====================================================
-    // Background (same shapes and glow as the login page)
-    // =====================================================
-    private StackPane createGeometricBackground() {
-
-        StackPane background = new StackPane();
-        background.setMouseTransparent(true);
-
-        Circle glow = new Circle(300);
-        glow.setFill(Color.rgb(20, 150, 75, 0.12));
-        glow.setEffect(new DropShadow(110, Color.rgb(20, 190, 90, 0.35)));
-        glow.setTranslateX(620);
-        glow.setTranslateY(-170);
-
-        Polygon mainDiamond = new Polygon(
-            0.0, -190.0,
-            180.0, -70.0,
-            150.0, 150.0,
-            -30.0, 220.0,
-            -180.0, 70.0
-        );
-        mainDiamond.setFill(Color.rgb(24, 115, 65, 0.32));
-        mainDiamond.setStroke(Color.rgb(75, 210, 120, 0.55));
-        mainDiamond.setStrokeWidth(1.5);
-        mainDiamond.setRotate(18);
-        mainDiamond.setEffect(new DropShadow(35, Color.rgb(25, 190, 90, 0.45)));
-        mainDiamond.setTranslateX(560);
-        mainDiamond.setTranslateY(190);
-
-        Polygon secondShape = new Polygon(
-            0.0, -145.0,
-            145.0, 0.0,
-            0.0, 145.0,
-            -145.0, 0.0
-        );
-        secondShape.setFill(Color.rgb(35, 155, 85, 0.23));
-        secondShape.setStroke(Color.rgb(90, 220, 140, 0.4));
-        secondShape.setStrokeWidth(1.2);
-        secondShape.setRotate(45);
-        secondShape.setTranslateX(780);
-        secondShape.setTranslateY(380);
-
-        Polygon thirdShape = new Polygon(
-            0.0, -100.0,
-            115.0, 40.0,
-            20.0, 145.0,
-            -105.0, 45.0
-        );
-        thirdShape.setFill(Color.rgb(12, 80, 48, 0.5));
-        thirdShape.setStroke(Color.rgb(60, 175, 105, 0.35));
-        thirdShape.setStrokeWidth(1);
-        thirdShape.setRotate(-25);
-        thirdShape.setTranslateX(-130);
-        thirdShape.setTranslateY(400);
-
-        Polygon fourthShape = new Polygon(
-            0.0, -85.0,
-            100.0, 0.0,
-            0.0, 85.0,
-            -100.0, 0.0
-        );
-        fourthShape.setFill(Color.rgb(45, 190, 100, 0.16));
-        fourthShape.setStroke(Color.rgb(100, 230, 150, 0.4));
-        fourthShape.setStrokeWidth(1);
-        fourthShape.setRotate(20);
-        fourthShape.setTranslateX(300);
-        fourthShape.setTranslateY(-340);
-
-        Circle smallGlow = new Circle(120);
-        smallGlow.setFill(Color.rgb(40, 180, 95, 0.12));
-        smallGlow.setEffect(new DropShadow(70, Color.rgb(30, 200, 100, 0.5)));
-        smallGlow.setTranslateX(-720);
-        smallGlow.setTranslateY(300);
-
-        // Cache the glowing shapes so the animation stays smooth
-        for (Node shape : new Node[] {
-            glow, mainDiamond, secondShape, thirdShape, fourthShape, smallGlow
-        }) {
-            shape.setCache(true);
-            shape.setCacheHint(CacheHint.SPEED);
-        }
-
-        // Slow pulse on the glows, slow drift on the shapes
-        pulse(glow, 0.55, 5.0);
-        pulse(smallGlow, 0.5, 6.5);
-        drift(mainDiamond, -16, 8.0);
-        drift(secondShape, 14, 9.0);
-        drift(thirdShape, -12, 7.5);
-        drift(fourthShape, 12, 10.0);
-
-        background.getChildren().addAll(
-            glow,
-            mainDiamond,
-            secondShape,
-            thirdShape,
-            fourthShape,
-            smallGlow
-        );
-
-        return background;
-    }
-
-    private void pulse(Node node, double minOpacity, double seconds) {
-        FadeTransition fade = new FadeTransition(Duration.seconds(seconds), node);
-        fade.setFromValue(1.0);
-        fade.setToValue(minOpacity);
-        fade.setAutoReverse(true);
-        fade.setCycleCount(Animation.INDEFINITE);
-        backgroundAnimations.add(fade);
-    }
-
-    private void drift(Node node, double byY, double seconds) {
-        TranslateTransition move = new TranslateTransition(Duration.seconds(seconds), node);
-        move.setByY(byY);
-        move.setAutoReverse(true);
-        move.setCycleCount(Animation.INDEFINITE);
-        backgroundAnimations.add(move);
-    }
-
-    // =====================================================
     // Header
-    // =====================================================
     private HBox createHeader() {
 
-        Label welcome = new Label("WELCOME BACK");
-        welcome.setStyle(
-            "-fx-font-size: 11px;" +
-            "-fx-font-weight: bold;" +
-            "-fx-text-fill: #75C990;"
-        );
-
         Label farmerName = new Label("FARMER'S NAME");
+        farmerName.setAlignment(Pos.CENTER_LEFT);
+        farmerName.setMaxWidth(Double.MAX_VALUE);
+        farmerName.setPrefHeight(70);
+        farmerName.setPadding(new Insets(15));
+
         farmerName.setStyle(
-            "-fx-font-family: 'Segoe UI';" +
-            "-fx-font-size: 26px;" +
-            "-fx-font-weight: bold;" +
-            "-fx-text-fill: #F2F7F3;"
+            "-fx-border-color: black;" +
+            "-fx-font-size: 16px;"
         );
 
-        VBox nameCard = new VBox(4, welcome, farmerName);
-        nameCard.setAlignment(Pos.CENTER_LEFT);
-        nameCard.setPadding(new Insets(0, 30, 0, 30));
-        nameCard.setPrefHeight(84);
-        nameCard.setMinHeight(84);
-        nameCard.setMaxWidth(Double.MAX_VALUE);
-        nameCard.setStyle(CARD_STYLE);
-        nameCard.setEffect(cardShadow());
+        Button logo = new Button("PLM LOGO");
+        logo.setAlignment(Pos.CENTER);
+        logo.setPrefSize(110, 70);
 
-        HBox.setHgrow(nameCard, Priority.ALWAYS);
+        logo.setStyle(
+            "-fx-background-color: white;" +
+            "-fx-border-color: black;" +
+            "-fx-font-size: 14px;"
+        );
 
-        Button logo = createLogoButton();
+        logo.setOnAction(event -> showTeamPopup());
 
-        HBox header = new HBox(20, nameCard, logo);
+        HBox header = new HBox(20);
         header.setAlignment(Pos.CENTER_LEFT);
 
-        entrance(nameCard, 0);
-        entrance(logo, 100);
+        HBox.setHgrow(
+            farmerName,
+            Priority.ALWAYS
+        );
+
+        header.getChildren().addAll(
+            farmerName,
+            logo
+        );
 
         return header;
     }
 
-    // The logo is a button: click it to see the team popup (easter egg)
-    private Button createLogoButton() {
-
-        Button logo = new Button();
-        logo.setGraphic(createLogoGraphic());
-        logo.setPrefSize(84, 84);
-        logo.setMinSize(84, 84);
-        logo.setMaxSize(84, 84);
-        logo.setTooltip(new Tooltip("The people behind PLM"));
-
-        String base =
-            "-fx-background-color: rgba(20, 35, 27, 0.82);" +
-            "-fx-background-radius: 18;" +
-            "-fx-border-color: rgba(110, 190, 135, 0.35);" +
-            "-fx-border-radius: 18;" +
-            "-fx-padding: 8;" +
-            "-fx-cursor: hand;";
-
-        String hover =
-            "-fx-background-color: rgba(30, 60, 42, 0.92);" +
-            "-fx-background-radius: 18;" +
-            "-fx-border-color: #4BBE76;" +
-            "-fx-border-radius: 18;" +
-            "-fx-padding: 8;" +
-            "-fx-cursor: hand;";
-
-        logo.setStyle(base);
-        logo.setEffect(cardShadow());
-
-        logo.setOnMouseEntered(event -> {
-            logo.setStyle(hover);
-            logo.setEffect(new DropShadow(28, Color.rgb(40, 190, 100, 0.55)));
-            hoverAnimate(logo, 0, 1.08);
-        });
-
-        logo.setOnMouseExited(event -> {
-            logo.setStyle(base);
-            logo.setEffect(cardShadow());
-            hoverAnimate(logo, 0, 1.0);
-        });
-
-        logo.setOnAction(event -> showTeamPopup());
-
-        return logo;
-    }
-
-    private Node createLogoGraphic() {
-
-        File file = new File(LOGO_PATH);
-
-        if (file.exists()) {
-            Image image = new Image(file.toURI().toString(), 256, 256, true, true);
-
-            if (!image.isError()) {
-                ImageView imageView = new ImageView(image);
-                imageView.setFitWidth(62);
-                imageView.setFitHeight(62);
-                imageView.setPreserveRatio(true);
-                return imageView;
-            }
-        }
-
-        // Placeholder until the real logo is added (same style as the login page)
-        Circle outerRing = new Circle(28);
-        outerRing.setFill(Color.TRANSPARENT);
-        outerRing.setStroke(Color.rgb(75, 190, 115, 0.45));
-        outerRing.setStrokeWidth(1.5);
-
-        Circle innerRing = new Circle(21);
-        innerRing.setFill(Color.rgb(40, 140, 80, 0.12));
-        innerRing.setStroke(Color.rgb(100, 220, 140, 0.35));
-        innerRing.setStrokeWidth(1);
-
-        Label symbol = new Label("✦");
-        symbol.setStyle(
-            "-fx-font-size: 26px;" +
-            "-fx-text-fill: #55C47D;" +
-            "-fx-effect: dropshadow(gaussian, #25A85A, 14, 0.5, 0, 0);"
-        );
-
-        return new StackPane(outerRing, innerRing, symbol);
-    }
-
-    // =====================================================
     // Team photo popup
-    // =====================================================
     private void showTeamPopup() {
 
         Stage popup = new Stage();
 
         popup.initModality(Modality.APPLICATION_MODAL);
-        if (root.getScene() != null) {
-            popup.initOwner(root.getScene().getWindow());
-        }
         popup.setTitle("The People Behind PLM");
 
         Label title = new Label("THE PEOPLE BEHIND PLM");
-        title.setStyle(
-            "-fx-font-family: 'Segoe UI';" +
-            "-fx-font-size: 22px;" +
-            "-fx-font-weight: bold;" +
-            "-fx-text-fill: #F2F7F3;"
+        title.setStyle("-fx-font-size: 22px;");
+
+        Label photoPlaceholder = createWireframeBox(
+            "GROUP PHOTO\n\nOur team photo goes here"
         );
 
-        // Replace this placeholder with the team photo later
-        Label photoText = new Label("GROUP PHOTO\n\nOur team photo goes here");
-        photoText.setStyle(
-            "-fx-font-size: 16px;" +
-            "-fx-text-fill: #A2B5A8;" +
-            "-fx-text-alignment: center;"
-        );
-
-        StackPane photoPlaceholder = new StackPane(photoText);
         photoPlaceholder.setPrefHeight(300);
-        photoPlaceholder.setMaxWidth(Double.MAX_VALUE);
-        photoPlaceholder.setStyle(
-            "-fx-background-color: rgba(20, 35, 27, 0.90);" +
-            "-fx-background-radius: 14;" +
-            "-fx-border-color: rgba(110, 190, 135, 0.45);" +
-            "-fx-border-style: dashed;" +
-            "-fx-border-radius: 14;" +
-            "-fx-border-width: 1.5;"
-        );
 
-        Label description = new Label("PLM DEVELOPMENT TEAM");
-        description.setStyle(
-            "-fx-font-size: 13px;" +
-            "-fx-font-weight: bold;" +
-            "-fx-text-fill: #75C990;"
+        Label description = new Label(
+            "PLM DEVELOPMENT TEAM"
         );
 
         Button closeButton = new Button("CLOSE");
-        closeButton.setPrefWidth(140);
-        closeButton.setPrefHeight(44);
+        closeButton.setPrefWidth(120);
+        closeButton.setPrefHeight(40);
 
-        String closeBase =
-            "-fx-background-color: #21834B;" +
-            "-fx-text-fill: white;" +
-            "-fx-font-size: 14px;" +
-            "-fx-font-weight: bold;" +
-            "-fx-background-radius: 8;" +
-            "-fx-cursor: hand;";
-
-        String closeHover =
-            "-fx-background-color: #2CA45D;" +
-            "-fx-text-fill: white;" +
-            "-fx-font-size: 14px;" +
-            "-fx-font-weight: bold;" +
-            "-fx-background-radius: 8;" +
-            "-fx-cursor: hand;";
-
-        closeButton.setStyle(closeBase);
-        closeButton.setOnMouseEntered(event -> closeButton.setStyle(closeHover));
-        closeButton.setOnMouseExited(event -> closeButton.setStyle(closeBase));
         closeButton.setOnAction(event -> popup.close());
 
         VBox content = new VBox(20);
         content.setPadding(new Insets(30));
         content.setAlignment(Pos.CENTER);
-        content.setStyle(BACKGROUND_STYLE);
 
         content.getChildren().addAll(
             title,
@@ -500,384 +131,514 @@ public class DashboardView {
         popup.showAndWait();
     }
 
-    // =====================================================
     // Main menu
-    // =====================================================
     private VBox createMainMenu() {
 
         Label title = new Label("MAIN MENU");
-        title.setStyle(
-            "-fx-font-family: 'Segoe UI';" +
-            "-fx-font-size: 20px;" +
-            "-fx-font-weight: bold;" +
-            "-fx-text-fill: #F0F5F0;"
-        );
-
-        Rectangle accent = new Rectangle(45, 3);
-        accent.setFill(Color.web("#4BBE76"));
-
-        VBox titleBox = new VBox(10, title, accent);
-        titleBox.setAlignment(Pos.CENTER);
-        titleBox.setPadding(new Insets(0, 0, 10, 0));
+        title.setStyle("-fx-font-size: 20px;");
 
         Button inventoryButton = createMenuButton(
             "INVENTORY",
-            () -> new InventoryView(this::showDashboardHome).getView(),
-            220
+            () -> root.setCenter(
+                createSectionMenu(
+                    "INVENTORY",
+                    "ADD CROP",
+                    "ADD MATERIAL",
+                    "EDIT / UPDATE",
+                    "DELETE"
+                )
+            )
         );
 
         Button buySellButton = createMenuButton(
             "BUY & SELL",
-            () -> new BuySellView(this::showDashboardHome).getView(),
-            290
+            () -> root.setCenter(
+                createSectionMenu(
+                    "BUY & SELL",
+                    "BUY",
+                    "SELL",
+                    "TRANSACTION HISTORY"
+                )
+            )
         );
 
         Button calculatorButton = createMenuButton(
             "COST CALCULATOR",
-            () -> new CalculatorView(this::showDashboardHome).getView(),
-            360
+            () -> root.setCenter(
+                createSectionMenu(
+                    "COST CALCULATOR",
+                    "ADD MATERIAL",
+                    "CALCULATE",
+                    "CLEAR"
+                )
+            )
         );
 
         Button marketTrendButton = createMenuButton(
-            "CROP TRENDS",
-            () -> new TrendView(this::showDashboardHome, service).getView(),
-            430
+            "MARKET TREND",
+            () -> root.setCenter(
+                createSectionMenu(
+                    "MARKET TREND",
+                    "VIEW TREND",
+                    "VIEW MARKET PRICES"
+                )
+            )
         );
 
-        Region spacer = new Region();
-        VBox.setVgrow(spacer, Priority.ALWAYS);
-
-        Button backToLoginButton = createBackToLoginButton();
-
-        Label footer = new Label("PLAN   •   TRACK   •   GROW");
-        footer.setStyle(
-            "-fx-font-size: 11px;" +
-            "-fx-font-weight: bold;" +
-            "-fx-text-fill: #75C990;"
-        );
-
-        VBox menu = new VBox(14);
-        menu.setPadding(new Insets(28, 22, 22, 22));
-        menu.setPrefWidth(270);
-        menu.setMinWidth(270);
-        menu.setMaxWidth(270);
+        VBox menu = new VBox(20);
+        menu.setPadding(new Insets(20));
+        menu.setPrefWidth(260);
+        menu.setMinWidth(260);
         menu.setAlignment(Pos.TOP_CENTER);
-        menu.setStyle(CARD_STYLE);
-        menu.setEffect(cardShadow());
+        menu.setStyle("-fx-border-color: black;");
 
         menu.getChildren().addAll(
-            titleBox,
+            title,
             inventoryButton,
             buySellButton,
             calculatorButton,
-            marketTrendButton,
-            spacer,
-            backToLoginButton,
-            footer
+            marketTrendButton
         );
-
-        entrance(menu, 120);
 
         return menu;
     }
 
-    private Button createMenuButton(String text, Supplier<Parent> pageFactory, int delayMillis) {
-
-        Button button = new Button(text);
-
-        button.setMaxWidth(Double.MAX_VALUE);
-        button.setPrefHeight(62);
-        button.setAlignment(Pos.CENTER_LEFT);
-        button.setStyle(MENU_BASE);
-
-        button.setOnMouseEntered(event -> {
-            if (button != activeMenuButton) {
-                button.setStyle(MENU_HOVER);
-            }
-            hoverAnimate(button, 6, 1.0);
-        });
-
-        button.setOnMouseExited(event -> {
-            applyMenuStyle(button);
-            hoverAnimate(button, 0, 1.0);
-        });
-
-        button.setOnAction(event -> {
-            setActiveMenuButton(button);
-            showPage(pageFactory.get());
-        });
-
-        menuButtons.add(button);
-        entrance(button, delayMillis);
-
-        return button;
-    }
-
-    private Button createBackToLoginButton() {
-
-        Button button = new Button("← BACK TO LOGIN");
-
-        button.setMaxWidth(Double.MAX_VALUE);
-        button.setPrefHeight(50);
-
-        String base =
-            "-fx-background-color: transparent;" +
-            "-fx-background-radius: 12;" +
-            "-fx-border-color: rgba(110, 190, 135, 0.35);" +
-            "-fx-border-radius: 12;" +
-            "-fx-text-fill: #8FCFA3;" +
-            "-fx-font-size: 13px;" +
-            "-fx-font-weight: bold;" +
-            "-fx-cursor: hand;";
-
-        String hover =
-            "-fx-background-color: rgba(255, 255, 255, 0.07);" +
-            "-fx-background-radius: 12;" +
-            "-fx-border-color: #4BBE76;" +
-            "-fx-border-radius: 12;" +
-            "-fx-text-fill: white;" +
-            "-fx-font-size: 13px;" +
-            "-fx-font-weight: bold;" +
-            "-fx-cursor: hand;";
-
-        button.setStyle(base);
-        button.setOnMouseEntered(event -> button.setStyle(hover));
-        button.setOnMouseExited(event -> button.setStyle(base));
-        button.setOnAction(event -> goBackToLogin());
-
-        return button;
-    }
-
-    private void applyMenuStyle(Button button) {
-        button.setStyle(button == activeMenuButton ? MENU_ACTIVE : MENU_BASE);
-    }
-
-    private void setActiveMenuButton(Button button) {
-        activeMenuButton = button;
-        menuButtons.forEach(this::applyMenuStyle);
-    }
-
-    // =====================================================
     // Dashboard home
-    // =====================================================
     private VBox createDashboardHome() {
 
-        Label title = new Label("INVENTORY OVERVIEW");
-        title.setStyle(
-            "-fx-font-family: 'Segoe UI';" +
-            "-fx-font-size: 36px;" +
-            "-fx-font-weight: bold;" +
-            "-fx-text-fill: #F2F7F3;" +
-            "-fx-effect: dropshadow(gaussian, rgba(40, 190, 100, 0.35), 18, 0.35, 0, 0);"
+        Label title = new Label("MARKET TREND");
+        title.setStyle("-fx-font-size: 22px;");
+
+        Label topTen = new Label("TOP 10 CROPS");
+        topTen.setAlignment(Pos.CENTER);
+        topTen.setMaxWidth(Double.MAX_VALUE);
+        topTen.setPrefHeight(300);
+
+        topTen.setStyle(
+            "-fx-border-color: black;" +
+            "-fx-font-size: 20px;"
         );
 
-        Label subtitle = new Label("Your crops and farm materials at a glance.");
-        subtitle.setStyle(
-            "-fx-font-size: 15px;" +
-            "-fx-text-fill: #A2B5A8;"
+        Button topHundredButton = new Button("← VIEW TOP 100");
+        topHundredButton.setMaxWidth(Double.MAX_VALUE);
+        topHundredButton.setPrefHeight(55);
+
+        topHundredButton.setStyle(
+            "-fx-background-color: white;" +
+            "-fx-border-color: black;" +
+            "-fx-font-size: 15px;"
         );
 
-        Rectangle accent = new Rectangle(65, 3);
-        accent.setFill(Color.web("#4BBE76"));
-
-        VBox heading = new VBox(8, title, subtitle, accent);
-        heading.setAlignment(Pos.CENTER_LEFT);
-
-        VBox cropInventory = createTableCard(
-            "CROP INVENTORY TABLE",
-            "Crop", "Starting Quantity", "Current Quantity", "Unit"
+        topHundredButton.setOnAction(event ->
+            root.setCenter(createTop100Panel())
         );
 
-        VBox materialInventory = createTableCard(
-            "FARM MATERIALS TABLE",
-            "Material", "Quantity", "Unit", "Cost"
-        );
-
-        VBox.setVgrow(cropInventory, Priority.ALWAYS);
-        VBox.setVgrow(materialInventory, Priority.ALWAYS);
-
-        VBox content = new VBox(22);
-        content.setPadding(new Insets(0, 0, 0, 0));
-        content.setAlignment(Pos.TOP_LEFT);
+        VBox content = new VBox(20);
+        content.setPadding(new Insets(20));
+        content.setAlignment(Pos.TOP_CENTER);
 
         content.getChildren().addAll(
-            heading,
-            cropInventory,
-            materialInventory
+            title,
+            topTen,
+            topHundredButton
         );
-
-        entrance(heading, 160);
-        entrance(cropInventory, 260);
-        entrance(materialInventory, 360);
 
         return content;
     }
 
-    // A card that looks like a table: title, column header row, and an empty body
-    private VBox createTableCard(String titleText, String... columns) {
+    // Section submenu
+    private VBox createSectionMenu(
+        String sectionTitle,
+        String... actions
+    ) {
 
-        Circle dot = new Circle(4);
-        dot.setFill(Color.web("#55C47D"));
-        dot.setEffect(new DropShadow(12, Color.web("#25A85A")));
+        Label title = new Label(sectionTitle);
+        title.setStyle("-fx-font-size: 22px;");
 
-        Label title = new Label(titleText);
-        title.setStyle(
-            "-fx-font-size: 15px;" +
-            "-fx-font-weight: bold;" +
-            "-fx-text-fill: #F0F5F0;"
-        );
+        VBox content = new VBox(20);
+        content.setPadding(new Insets(20));
+        content.setAlignment(Pos.TOP_CENTER);
 
-        HBox titleRow = new HBox(10, dot, title);
-        titleRow.setAlignment(Pos.CENTER_LEFT);
+        content.getChildren().add(title);
 
-        HBox headerRow = new HBox(12);
-        headerRow.setPadding(new Insets(12, 18, 12, 18));
-        headerRow.setStyle(
-            "-fx-background-color: rgba(33, 131, 75, 0.28);" +
-            "-fx-background-radius: 10;"
-        );
+        for (String action : actions) {
 
-        for (String column : columns) {
-            Label columnLabel = new Label(column);
-            columnLabel.setPrefWidth(100);
-            columnLabel.setMaxWidth(Double.MAX_VALUE);
-            columnLabel.setStyle(
-                "-fx-font-size: 12px;" +
-                "-fx-font-weight: bold;" +
-                "-fx-text-fill: #B5C9BA;"
+            Button actionButton = createMenuButton(
+                action,
+                () -> root.setCenter(
+                    createActionPanel(sectionTitle, action)
+                )
             );
-            HBox.setHgrow(columnLabel, Priority.ALWAYS);
-            headerRow.getChildren().add(columnLabel);
+
+            content.getChildren().add(actionButton);
         }
 
-        Label emptyText = new Label("Table data will appear here.");
-        emptyText.setStyle(
-            "-fx-font-size: 14px;" +
-            "-fx-text-fill: #748B7B;"
+        content.getChildren().add(
+            createBackButton()
         );
 
-        StackPane body = new StackPane(emptyText);
-        body.setMaxWidth(Double.MAX_VALUE);
-        body.setStyle(
-            "-fx-border-color: rgba(110, 190, 135, 0.2);" +
-            "-fx-border-style: dashed;" +
-            "-fx-border-radius: 10;" +
-            "-fx-border-width: 1;"
+        return content;
+    }
+
+    // Individual action wireframe
+    private Node createActionPanel(
+        String sectionTitle,
+        String actionTitle
+    ) {
+
+        // CONNECTED: real screens replace the wireframe, one section at a time
+        if (sectionTitle.equals("BUY & SELL")) {
+
+            VBox panel = new BuySellView(AppContext.get().buySell())
+                .createPanel(actionTitle);
+
+            panel.getChildren().add(0, createBackToSectionButton(sectionTitle));
+
+            return scrollable(panel);
+        }
+
+        if (sectionTitle.equals("INVENTORY")) {
+            VBox panel = new InventoryView(AppContext.get().inventory()).createPanel(actionTitle);
+            panel.getChildren().add(0, createBackToSectionButton(sectionTitle));
+            return scrollable(panel);
+        }
+
+        if (sectionTitle.equals("COST CALCULATOR")) {
+            VBox panel = new CalculatorView(AppContext.get().calculator()).createPanel(actionTitle);
+            panel.getChildren().add(0, createBackToSectionButton(sectionTitle));
+            return scrollable(panel);
+        }
+
+        if (sectionTitle.equals("MARKET TREND")) {
+            VBox panel = new TrendView(AppContext.get().trends()).createPanel(actionTitle);
+            panel.getChildren().add(0, createBackToSectionButton(sectionTitle));
+            return scrollable(panel);
+        }
+
+        Label title = new Label(actionTitle);
+        title.setStyle("-fx-font-size: 22px;");
+
+        Label description = new Label(
+            "This is the " + actionTitle.toLowerCase() + " area."
         );
-        VBox.setVgrow(body, Priority.ALWAYS);
 
-        VBox card = new VBox(16, titleRow, headerRow, body);
-        card.setPadding(new Insets(24));
-        card.setMinHeight(170);
-        card.setStyle(CARD_STYLE);
-        card.setEffect(cardShadow());
+        VBox content = new VBox(20);
+        content.setPadding(new Insets(20));
 
-        card.setOnMouseEntered(event -> card.setStyle(CARD_HOVER_STYLE));
-        card.setOnMouseExited(event -> card.setStyle(CARD_STYLE));
-
-        return card;
-    }
-
-    // =====================================================
-    // Navigation
-    // =====================================================
-    private void showDashboardHome() {
-        setActiveMenuButton(null);
-
-        Node home = createDashboardHome();
-        root.setCenter(home);
-        BorderPane.setMargin(home, new Insets(25, 0, 0, 0));
-    }
-
-    // Other screens still use the old light wireframe style, so they sit
-    // inside a light rounded card until they get their own redesign.
-    private void showPage(Parent page) {
-
-        StackPane pageCard = new StackPane(page);
-        pageCard.setStyle(
-            "-fx-background-color: #EEF4EF;" +
-            "-fx-background-radius: 18;" +
-            "-fx-border-color: rgba(110, 190, 135, 0.35);" +
-            "-fx-border-radius: 18;"
+        content.getChildren().addAll(
+            createBackToSectionButton(sectionTitle),
+            title,
+            description
         );
 
-        Rectangle clip = new Rectangle();
-        clip.setArcWidth(36);
-        clip.setArcHeight(36);
-        clip.widthProperty().bind(pageCard.widthProperty());
-        clip.heightProperty().bind(pageCard.heightProperty());
-        pageCard.setClip(clip);
+        String[] fields = getActionFields(
+            sectionTitle,
+            actionTitle
+        );
 
-        root.setCenter(pageCard);
-        BorderPane.setMargin(pageCard, new Insets(25, 0, 0, 0));
+        for (String field : fields) {
 
-        FadeTransition fade = new FadeTransition(Duration.millis(300), pageCard);
-        fade.setFromValue(0);
-        fade.setToValue(1);
-        fade.play();
+            Label placeholder = createWireframeBox(field);
+            placeholder.setPrefHeight(65);
+
+            content.getChildren().add(placeholder);
+        }
+
+        return content;
     }
 
-    // Back to the login page
-    private void goBackToLogin() {
-        active = false;
-        backgroundAnimations.forEach(Animation::stop);
-        root.getScene().setRoot(new LoginView(service).getView());
+    // Wireframe contents for each action
+    private String[] getActionFields(
+        String sectionTitle,
+        String actionTitle
+    ) {
+
+        if (sectionTitle.equals("INVENTORY")) {
+
+            switch (actionTitle) {
+
+                case "ADD CROP":
+                    return new String[] {
+                        "CROP NAME",
+                        "QUANTITY",
+                        "UNIT",
+                        "DATE"
+                    };
+
+                case "ADD MATERIAL":
+                    return new String[] {
+                        "MATERIAL NAME",
+                        "QUANTITY",
+                        "UNIT",
+                        "PRICE"
+                    };
+
+                case "EDIT / UPDATE":
+                    return new String[] {
+                        "SELECT ITEM",
+                        "ITEM INFORMATION",
+                        "UPDATED INFORMATION"
+                    };
+
+                case "DELETE":
+                    return new String[] {
+                        "SELECT ITEM TO DELETE",
+                        "ITEM INFORMATION",
+                        "DELETE CONFIRMATION AREA"
+                    };
+            }
+        }
+
+        if (sectionTitle.equals("BUY & SELL")) {
+
+            switch (actionTitle) {
+
+                case "BUY":
+                    return new String[] {
+                        "SELECT PRODUCT",
+                        "QUANTITY",
+                        "PRICE",
+                        "BUY DETAILS"
+                    };
+
+                case "SELL":
+                    return new String[] {
+                        "SELECT PRODUCT",
+                        "QUANTITY",
+                        "SELLING PRICE",
+                        "SELL DETAILS"
+                    };
+
+                case "TRANSACTION HISTORY":
+                    return new String[] {
+                        "TRANSACTION HISTORY TABLE"
+                    };
+            }
+        }
+
+        if (sectionTitle.equals("COST CALCULATOR")) {
+
+            switch (actionTitle) {
+
+                case "ADD MATERIAL":
+                    return new String[] {
+                        "MATERIAL NAME",
+                        "QUANTITY",
+                        "UNIT COST",
+                        "ADDED MATERIALS AREA"
+                    };
+
+                case "CALCULATE":
+                    return new String[] {
+                        "COST CALCULATION RESULTS",
+                        "PRODUCT COST",
+                        "PRODUCT YIELD",
+                        "BREAK-EVEN POINT"
+                    };
+
+                case "CLEAR":
+                    return new String[] {
+                        "CALCULATOR RESET STATE",
+                        "NO MATERIALS ADDED"
+                    };
+            }
+        }
+
+        if (sectionTitle.equals("MARKET TREND")) {
+
+            switch (actionTitle) {
+
+                case "VIEW TREND":
+                    return new String[] {
+                        "MARKET TREND CHART",
+                        "CROP TREND INFORMATION"
+                    };
+
+                case "VIEW MARKET PRICES":
+                    return new String[] {
+                        "MARKET PRICES TABLE",
+                        "CROP NAME",
+                        "CURRENT MARKET PRICE"
+                    };
+            }
+        }
+
+        return new String[] {
+            "CONTENT AREA"
+        };
     }
 
-    // =====================================================
-    // Helpers
-    // =====================================================
-    private DropShadow cardShadow() {
-        return new DropShadow(35, 0, 15, Color.rgb(0, 0, 0, 0.4));
+    // Top 100 market trend panel
+    private VBox createTop100Panel() {
+
+        Label title = new Label("TOP 100 MARKET TREND");
+        title.setStyle("-fx-font-size: 22px;");
+
+        Button backButton = createBackButton();
+
+        Label cropList = createWireframeBox(
+            "TOP 100 CROPS LIST"
+        );
+
+        cropList.setPrefHeight(400);
+
+        VBox content = new VBox(20);
+        content.setPadding(new Insets(20));
+
+        content.getChildren().addAll(
+            backButton,
+            title,
+            cropList
+        );
+
+        return content;
     }
 
-    // Fade + slide up when something first appears
-    private void entrance(Node node, int delayMillis) {
+    // Back to dashboard
+    private Button createBackButton() {
 
-        node.setOpacity(0);
-        node.setTranslateY(20);
+        Button backButton = new Button("← BACK TO DASHBOARD");
 
-        FadeTransition fade = new FadeTransition(Duration.millis(500), node);
-        fade.setToValue(1);
+        backButton.setPrefHeight(40);
 
-        TranslateTransition slide = new TranslateTransition(Duration.millis(500), node);
-        slide.setToY(0);
+        backButton.setStyle(
+            "-fx-background-color: white;" +
+            "-fx-border-color: black;" +
+            "-fx-font-size: 13px;"
+        );
 
-        ParallelTransition entrance = new ParallelTransition(fade, slide);
-        entrance.setDelay(Duration.millis(delayMillis));
+        backButton.setOnAction(event ->
+            root.setCenter(createDashboardHome())
+        );
 
-        if (shown) {
-            entrance.play();
-        } else {
-            pendingEntrance.add(entrance);
+        return backButton;
+    }
+
+    // Back to section submenu
+    private Button createBackToSectionButton(
+        String sectionTitle
+    ) {
+
+        Button backButton = new Button(
+            "← BACK TO " + sectionTitle
+        );
+
+        backButton.setPrefHeight(40);
+
+        backButton.setStyle(
+            "-fx-background-color: white;" +
+            "-fx-border-color: black;" +
+            "-fx-font-size: 13px;"
+        );
+
+        backButton.setOnAction(event ->
+            returnToSection(sectionTitle)
+        );
+
+        return backButton;
+    }
+
+    // Return to the selected section
+    private void returnToSection(String sectionTitle) {
+
+        switch (sectionTitle) {
+
+            case "INVENTORY":
+                root.setCenter(
+                    createSectionMenu(
+                        "INVENTORY",
+                        "ADD CROP",
+                        "ADD MATERIAL",
+                        "EDIT / UPDATE",
+                        "DELETE"
+                    )
+                );
+                break;
+
+            case "BUY & SELL":
+                root.setCenter(
+                    createSectionMenu(
+                        "BUY & SELL",
+                        "BUY",
+                        "SELL",
+                        "TRANSACTION HISTORY"
+                    )
+                );
+                break;
+
+            case "COST CALCULATOR":
+                root.setCenter(
+                    createSectionMenu(
+                        "COST CALCULATOR",
+                        "ADD MATERIAL",
+                        "CALCULATE",
+                        "CLEAR"
+                    )
+                );
+                break;
+
+            case "MARKET TREND":
+                root.setCenter(
+                    createSectionMenu(
+                        "MARKET TREND",
+                        "VIEW TREND",
+                        "VIEW MARKET PRICES"
+                    )
+                );
+                break;
         }
     }
 
-    // Smooth move/scale used for hover effects
-    private void hoverAnimate(Node node, double toX, double toScale) {
+    // Wraps a connected screen so tall forms can scroll instead of being clipped.
+    private ScrollPane scrollable(VBox content) {
 
-        Object previous = node.getProperties().get("hoverAnimation");
-        if (previous instanceof Animation) {
-            ((Animation) previous).stop();
-        }
+        ScrollPane pane = new ScrollPane(content);
 
-        TranslateTransition move = new TranslateTransition(Duration.millis(150), node);
-        move.setToX(toX);
+        pane.setFitToWidth(true);
+        pane.setStyle(
+            "-fx-background-color: white;" +
+            "-fx-background: white;"
+        );
 
-        ScaleTransition scale = new ScaleTransition(Duration.millis(150), node);
-        scale.setToX(toScale);
-        scale.setToY(toScale);
-
-        ParallelTransition both = new ParallelTransition(move, scale);
-        node.getProperties().put("hoverAnimation", both);
-        both.play();
+        return pane;
     }
 
-    private void showLowStockAlert(String message) {
-        Alert alert = new Alert(Alert.AlertType.WARNING);
-        alert.setTitle("Low stock");
-        alert.setHeaderText("Inventory is running low");
-        alert.setContentText(message);
-        alert.show();
+    // Menu button
+    private Button createMenuButton(
+        String text,
+        Runnable action
+    ) {
+
+        Button button = new Button(text);
+
+        button.setMaxWidth(Double.MAX_VALUE);
+        button.setPrefHeight(65);
+
+        button.setStyle(
+            "-fx-background-color: white;" +
+            "-fx-border-color: black;" +
+            "-fx-font-size: 15px;"
+        );
+
+        button.setOnAction(event -> action.run());
+
+        return button;
+    }
+
+    // Wireframe rectangle
+    private Label createWireframeBox(String text) {
+
+        Label box = new Label(text);
+
+        box.setAlignment(Pos.CENTER);
+        box.setMaxWidth(Double.MAX_VALUE);
+        box.setPrefHeight(250);
+
+        box.setStyle(
+            "-fx-border-color: black;" +
+            "-fx-font-size: 17px;"
+        );
+
+        return box;
     }
 }

@@ -1,27 +1,18 @@
 package backend.transaction;
 
 import java.time.LocalDateTime;
-import java.util.UUID;
 
-/** A change to crop or material stock. */
+/** A single buy or sell action recorded by the system. */
 public record StockTransaction(
-    String id,
-    String itemName,
-    String itemId,
+    String cropName,
     TransactionType type,
     int quantity,
     double unitPrice,
-    double netProfit,
-    String pricingStrategyName,
-    LocalDateTime recordedAt,
-    String relatedCropName
+    LocalDateTime recordedAt
 ) {
     public StockTransaction {
-        if (id == null || id.isBlank() || itemId == null || itemId.isBlank()) {
-            throw new IllegalArgumentException("Transaction and item IDs are required.");
-        }
-        if (itemName == null || itemName.isBlank()) {
-            throw new IllegalArgumentException("Item name is required.");
+        if (cropName == null || cropName.isBlank()) {
+            throw new IllegalArgumentException("Crop name is required.");
         }
         if (type == null) {
             throw new IllegalArgumentException("Transaction type is required.");
@@ -35,17 +26,6 @@ public record StockTransaction(
         if (recordedAt == null) {
             throw new IllegalArgumentException("Transaction date is required.");
         }
-        if (type == TransactionType.USE_MATERIAL
-                && (relatedCropName == null || relatedCropName.isBlank())) {
-            throw new IllegalArgumentException("A crop is required when using a material.");
-        }
-    }
-
-    public StockTransaction(String itemName, String itemId, TransactionType type,
-            int quantity, double unitPrice, double netProfit, String pricingStrategyName,
-            LocalDateTime recordedAt, String relatedCropName) {
-        this(UUID.randomUUID().toString(), itemName, itemId, type, quantity,
-                unitPrice, netProfit, pricingStrategyName, recordedAt, relatedCropName);
     }
 
     public double getTotalAmount() {
