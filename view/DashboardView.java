@@ -1,23 +1,21 @@
 package view;
 
-import backend.observer.LowStockAlertObserver;
-import backend.transaction.BuySellService;
+import app.AppContext;
 
 import javafx.animation.Animation;
 import javafx.animation.FadeTransition;
 import javafx.animation.ParallelTransition;
 import javafx.animation.ScaleTransition;
 import javafx.animation.TranslateTransition;
-import javafx.application.Platform;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.CacheHint;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
-import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.control.ScrollPane;
 import javafx.scene.control.Tooltip;
 import javafx.scene.effect.DropShadow;
 import javafx.scene.image.Image;
@@ -40,6 +38,7 @@ import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Supplier;
+import java.util.function.Function;
 
 public class DashboardView {
 
@@ -104,7 +103,6 @@ public class DashboardView {
 
     private final StackPane shell;      // background + content
     private final BorderPane root;      // header / menu / center
-    private final BuySellService service;
 
     // Animations
     private final List<Animation> backgroundAnimations = new ArrayList<>();
@@ -115,25 +113,7 @@ public class DashboardView {
     private final List<Button> menuButtons = new ArrayList<>();
     private Button activeMenuButton;
 
-    // Set to false when leaving the dashboard so old low-stock alerts stay quiet
-    private boolean active = true;
-
     public DashboardView() {
-        this(new BuySellService());
-    }
-
-    public DashboardView(BuySellService service) {
-        if (service == null) throw new IllegalArgumentException("Service is required.");
-        this.service = service;
-
-        service.addObserver(new LowStockAlertObserver(5, message -> {
-            if (!active) return;
-            if (Platform.isFxApplicationThread()) {
-                showLowStockAlert(message);
-            } else {
-                Platform.runLater(() -> showLowStockAlert(message));
-            }
-        }));
 
         root = new BorderPane();
         root.setPadding(new Insets(25, 30, 25, 30));
@@ -522,25 +502,32 @@ public class DashboardView {
 
         Button inventoryButton = createMenuButton(
             "INVENTORY",
-            () -> new InventoryView(this::showDashboardHome).getView(),
+            () -> createFeatureSection("INVENTORY",
+                    List.of("ADD CROP", "ADD MATERIAL", "EDIT / UPDATE", "DELETE"),
+                    action -> new InventoryView(AppContext.get().inventory()).createPanel(action)),
             220
         );
 
         Button buySellButton = createMenuButton(
             "BUY & SELL",
-            () -> new BuySellView(this::showDashboardHome).getView(),
+            () -> createFeatureSection("BUY & SELL",
+                    List.of("BUY", "SELL", "TRANSACTION HISTORY"),
+                    action -> new BuySellView(AppContext.get().buySell()).createPanel(action)),
             290
         );
 
         Button calculatorButton = createMenuButton(
             "COST CALCULATOR",
-            () -> new CalculatorView(this::showDashboardHome).getView(),
+            () -> createFeaturePage(new CalculatorView(AppContext.get().calculator()).createPanel("CALCULATE"),
+                    this::showDashboardHome, "← BACK TO DASHBOARD"),
             360
         );
 
         Button marketTrendButton = createMenuButton(
             "CROP TRENDS",
-            () -> new TrendView(this::showDashboardHome, service).getView(),
+            () -> createFeatureSection("CROP TRENDS",
+                    List.of("VIEW TREND", "VIEW MARKET PRICES"),
+                    action -> new TrendView(AppContext.get().trends()).createPanel(action)),
             430
         );
 
@@ -781,6 +768,37 @@ public class DashboardView {
     // =====================================================
     // Navigation
     // =====================================================
+    // Keep the restored dashboard shell while routing actions to the working forms.
+    private Parent createFeatureSection(String titleText, List<String> actions,
+                                        Function<String, VBox> panelFactory) {
+        Label title = new Label(titleText);
+        title.setStyle("-fx-font-size: 22px; -fx-font-weight: bold;");
+        VBox menu = new VBox(16, title);
+        menu.setPadding(new Insets(20));
+        for (String action : actions) {
+            Button button = new Button(action);
+            button.setMaxWidth(Double.MAX_VALUE);
+            button.setPrefHeight(48);
+            button.setStyle("-fx-background-color: #21834B; -fx-text-fill: white; -fx-font-weight: bold;");
+            button.setOnAction(event -> showPage(createFeaturePage(panelFactory.apply(action),
+                    () -> showPage(createFeatureSection(titleText, actions, panelFactory)),
+                    "← BACK TO " + titleText)));
+            menu.getChildren().add(button);
+        }
+        return createFeaturePage(menu, this::showDashboardHome, "← BACK TO DASHBOARD");
+    }
+
+    private Parent createFeaturePage(VBox panel, Runnable onBack, String backText) {
+        Button back = new Button(backText);
+        back.setPrefHeight(40);
+        back.setOnAction(event -> onBack.run());
+        panel.getChildren().add(0, back);
+        ScrollPane scroll = new ScrollPane(panel);
+        scroll.setFitToWidth(true);
+        scroll.setStyle("-fx-background: #EEF4EF; -fx-background-color: transparent;");
+        return scroll;
+    }
+
     private void showDashboardHome() {
         setActiveMenuButton(null);
 
@@ -819,9 +837,8 @@ public class DashboardView {
 
     // Back to the login page
     private void goBackToLogin() {
-        active = false;
         backgroundAnimations.forEach(Animation::stop);
-        root.getScene().setRoot(new LoginView(service).getView());
+        root.getScene().setRoot(new LoginView().getView());
     }
 
     // =====================================================
@@ -873,11 +890,5 @@ public class DashboardView {
         both.play();
     }
 
-    private void showLowStockAlert(String message) {
-        Alert alert = new Alert(Alert.AlertType.WARNING);
-        alert.setTitle("Low stock");
-        alert.setHeaderText("Inventory is running low");
-        alert.setContentText(message);
-        alert.show();
-    }
+
 }

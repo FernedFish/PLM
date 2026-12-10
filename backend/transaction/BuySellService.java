@@ -86,6 +86,12 @@ public final class BuySellService {
         saveItems();
     }
 
+    public void updatePrice(String name, ItemType type, double price) {
+        if (!Double.isFinite(price) || price < 0) throw new IllegalArgumentException("Price must be a nonnegative number.");
+        getInventoryItem(name, type).setPrice(price);
+        saveItems();
+    }
+
     public StockTransaction buySupply(String supplyName, int quantity, double unitPrice) {
         return record(supplyName, ItemType.MATERIAL, TransactionType.BUY,
                 quantity, unitPrice, null);

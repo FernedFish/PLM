@@ -10,6 +10,8 @@ public class LoginPreview extends Application {
     @Override
     public void start(Stage stage) {
 
+        app.AppContext.initialize(new backend.transaction.BuySellService(
+                new backend.storage.CsvStore(java.nio.file.Path.of("data"))));
         LoginView loginView = new LoginView();
 
         Scene scene = new Scene(loginView.getView(), 1200, 720);
