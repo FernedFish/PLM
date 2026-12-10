@@ -80,6 +80,7 @@ public final class InventoryItem {
 
     public void addStock(int quantity) {
         requirePositiveQuantity(quantity);
+        if (quantity > Integer.MAX_VALUE - currentQuantity) throw new IllegalArgumentException("Stock quantity is too large.");
         currentQuantity += quantity;
     }
 

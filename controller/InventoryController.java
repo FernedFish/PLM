@@ -34,7 +34,9 @@ public final class InventoryController {
     }
 
     /** What the screen shows after the user presses a button. */
-    public record Result(boolean success, String message) {}
+    public record Result(boolean success, String message, List<String> alerts) {
+        public Result(boolean success, String message) { this(success, message, List.of()); }
+    }
 
     private final BuySellService service;
 
@@ -66,6 +68,27 @@ public final class InventoryController {
         } catch (IllegalArgumentException e) {
             return Optional.empty();
         }
+    }
+
+    public List<backend.calculator.CropBudget> budgets(String crop) {
+        return crop == null ? List.of() : service.getBudgetsForCrop(crop);
+    }
+
+    public Result harvest(String crop, String quantityText) {
+        try {
+            service.harvestCrop(crop, parseQuantity(quantityText));
+            return new Result(true, "Harvest recorded and crop stock updated.");
+        } catch (IllegalArgumentException | IllegalStateException e) { return new Result(false, e.getMessage()); }
+    }
+
+    public Result useMaterial(String material, String quantityText, backend.calculator.CropBudget budget) {
+        try {
+            service.useMaterialForCrop(material, parseQuantity(quantityText), budget);
+            var item = service.getInventoryItem(material, ItemType.MATERIAL);
+            List<String> alerts = item.getCurrentQuantity() <= 10
+                    ? List.of(item.getName() + " is running low: " + item.getCurrentQuantity() + " " + item.getUnit() + " left.") : List.of();
+            return new Result(true, "Material stock reduced and crop budget updated.", alerts);
+        } catch (IllegalArgumentException | IllegalStateException e) { return new Result(false, e.getMessage()); }
     }
 
     // ----- actions -----
@@ -131,7 +154,7 @@ public final class InventoryController {
             ItemRow selected = find(name).orElseThrow(() -> new IllegalArgumentException("Choose an item."));
             service.deleteItem(selected.name(), selected.type());
 
-            return new Result(true, "Deleted " + name.trim() + ".");
+            return new Result(true, "Archived " + name.trim() + ".");
 
         } catch (IllegalArgumentException | IllegalStateException e) {
             return new Result(false, e.getMessage());

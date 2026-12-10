@@ -1,1 +1,1 @@
-kind,id,cropName,quarter,laborCost,waterCost,otherCost,expectedYield,retailPrice,wholesalePrice,materialName,materialQuantity,materialUnit,materialUnitPrice
+kind,id,cropName,quarter,laborCost,waterCost,otherCost,expectedYield,retailPrice,wholesalePrice,materialName,materialQuantity,materialUnit,materialUnitPrice,cropId

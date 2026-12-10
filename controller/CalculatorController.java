@@ -19,11 +19,18 @@ public final class CalculatorController {
     private final BuySellService service;
     private CropBudget draft;
     public CalculatorController(BuySellService service) { this.service = java.util.Objects.requireNonNull(service); }
-    public void saveDraft() {
+    public List<String> saveDraft() {
         if (draft == null) throw new IllegalStateException("Calculate a budget first.");
-        service.saveBudget(draft);
+        boolean existing = service.getBudgets().stream().anyMatch(b -> b.getId().equals(draft.getId()));
+        service.saveBudgetWithMaterialUse(draft);
+        if (existing) return List.of();
+        return draft.getMaterials().stream().map(m -> service.getInventoryItem(m.name(), backend.inventory.ItemType.MATERIAL))
+                .filter(i -> i.getCurrentQuantity() <= 10).map(i -> i.getName() + " is running low: " + i.getCurrentQuantity() + " " + i.getUnit() + " left.").distinct().toList();
     }
     public void clearDraft() { draft = null; }
+    public List<backend.inventory.InventoryItem> materials() {
+        return service.getAllItems().stream().filter(i -> i.getType() == backend.inventory.ItemType.MATERIAL).toList();
+    }
 
 
     /** One material line in the draft budget. */
@@ -46,7 +53,10 @@ public final class CalculatorController {
             CropBudget budget = new CropBudget(cropName);
 
             for (Material material : materials) {
-                budget.addMaterial(material.name(), material.quantity(), material.price());
+                var item = service.getInventoryItem(material.name(), backend.inventory.ItemType.MATERIAL);
+                if (material.quantity() != Math.rint(material.quantity()) || material.quantity() > Integer.MAX_VALUE)
+                    throw new IllegalArgumentException("Material quantity must be a whole number.");
+                budget.addMaterial(item, material.quantity());
             }
 
             budget.setLaborCost(parseMoney(laborText, "Labor cost"));

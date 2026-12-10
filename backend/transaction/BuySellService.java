@@ -24,6 +24,7 @@ public final class BuySellService {
     private final ItemFactory factory = new ItemFactory();
     private final Map<String, CropBudget> budgets = new LinkedHashMap<>();
     private final CsvStore store;
+    private final Map<String, InventoryItem> archived = new LinkedHashMap<>();
     
     // List to hold all active observers
     private final List<StockObserver> observers = new ArrayList<>();
@@ -41,10 +42,18 @@ public final class BuySellService {
                     throw new IllegalArgumentException("Duplicate inventory item: " + item.getName());
                 }
             }
+            for (InventoryItem item : store.loadArchivedItems()) archived.put(item.getId(), item);
             transactions.addAll(store.loadTransactions());
             for (CropBudget budget : store.loadBudgets()) {
+                if (budget.getCropId() == null) {
+                    List<InventoryItem> matches = getReportingItems().stream().filter(i -> i.getType() == ItemType.CROP
+                            && i.getName().equalsIgnoreCase(budget.getCropName())).toList();
+                    if (matches.size() == 1) budget.bindToCrop(matches.get(0).getId());
+                }
                 budgets.put(budget.getId(), budget);
             }
+            // Persist identity migration before any crop can be archived and recreated.
+            store.saveBudgets(getBudgets());
         }
     }
 
@@ -81,6 +90,8 @@ public final class BuySellService {
     public void deleteItem(String itemName, ItemType type) {
         InventoryItem item = getInventoryItem(itemName, type);
         String key = keyFor(itemName, type);
+        archived.put(item.getId(), item);
+        if (store != null) store.saveArchivedItems(new ArrayList<>(archived.values()));
         inventory.remove(key);
         factory.remove(item.getName(), type);
         saveItems();
@@ -99,7 +110,7 @@ public final class BuySellService {
 
     public StockTransaction sellCrop(String cropName, int quantity, double unitPrice) {
         List<CropBudget> matching = budgets.values().stream()
-                .filter(budget -> budget.getCropName().equalsIgnoreCase(cropName))
+                .filter(budget -> getInventoryItem(cropName, ItemType.CROP).getId().equals(budget.getCropId()))
                 .toList();
         if (matching.size() != 1) {
             throw new IllegalStateException("Save exactly one crop budget or select one for this sale.");
@@ -109,7 +120,7 @@ public final class BuySellService {
 
     public StockTransaction sellCrop(String cropName, int quantity, double unitPrice,
                                      CropBudget budget) {
-        if (budget == null || !budget.getCropName().equalsIgnoreCase(cropName)) {
+        if (budget == null || !getInventoryItem(cropName, ItemType.CROP).getId().equals(budget.getCropId())) {
             throw new IllegalArgumentException("A budget for this crop is required.");
         }
         if (!budgets.containsKey(budget.getId())) {
@@ -144,6 +155,9 @@ public final class BuySellService {
             throw new IllegalArgumentException("Crop budget is required.");
         }
         InventoryItem crop = getInventoryItem(budget.getCropName(), ItemType.CROP);
+        if (!crop.getId().equals(budget.getCropId()) || !budgets.containsKey(budget.getId())) {
+            throw new IllegalArgumentException("Select a saved budget for this crop.");
+        }
         InventoryItem material = getInventoryItem(materialName, ItemType.MATERIAL);
         if (quantity <= 0) {
             throw new IllegalArgumentException("Quantity must be greater than zero.");
@@ -186,6 +200,17 @@ public final class BuySellService {
         return new ArrayList<>(inventory.values());
     }
 
+    public List<InventoryItem> getReportingItems() {
+        Map<String, InventoryItem> items = new LinkedHashMap<>(archived);
+        for (InventoryItem item : inventory.values()) items.put(item.getId(), item);
+        return new ArrayList<>(items.values());
+    }
+
+    public List<CropBudget> getBudgetsForCrop(String name) {
+        String id = getInventoryItem(name, ItemType.CROP).getId();
+        return budgets.values().stream().filter(b -> id.equals(b.getCropId())).toList();
+    }
+
     public List<StockTransaction> getTransactions() {
         return Collections.unmodifiableList(transactions);
     }
@@ -194,9 +219,35 @@ public final class BuySellService {
         return List.copyOf(budgets.values());
     }
 
+    /** Save a new calculated budget and consume its inventory materials once. */
+    public void saveBudgetWithMaterialUse(CropBudget budget) {
+        if (budgets.containsKey(budget.getId())) return;
+        InventoryItem crop = getInventoryItem(budget.getCropName(), ItemType.CROP);
+        Map<String, Integer> quantities = new LinkedHashMap<>();
+        for (CropBudget.MaterialUsage usage : budget.getMaterials()) {
+            InventoryItem material = getInventoryItem(usage.name(), ItemType.MATERIAL);
+            if (usage.quantity() != Math.rint(usage.quantity()) || usage.quantity() > Integer.MAX_VALUE)
+                throw new IllegalArgumentException("Material usage must be a whole number.");
+            if (!material.getUnit().equals(usage.unit()) || Double.compare(material.getPrice(), usage.unitPrice()) != 0)
+                throw new IllegalStateException("Material price or unit changed. Recalculate the budget.");
+            try { quantities.merge(material.getName(), (int) usage.quantity(), Math::addExact); }
+            catch (ArithmeticException error) { throw new IllegalArgumentException("Combined material quantity is too large."); }
+        }
+        for (var entry : quantities.entrySet()) {
+            if (entry.getValue() > getInventoryItem(entry.getKey(), ItemType.MATERIAL).getCurrentQuantity())
+                throw new IllegalStateException("Not enough " + entry.getKey() + " in stock.");
+        }
+        saveBudget(budget);
+        for (var entry : quantities.entrySet()) {
+            InventoryItem material = getInventoryItem(entry.getKey(), ItemType.MATERIAL);
+            record(material.getName(), ItemType.MATERIAL, TransactionType.USE_MATERIAL,
+                    entry.getValue(), material.getPrice(), crop.getName());
+        }
+    }
+
     public void saveBudget(CropBudget budget) {
         if (budget == null) throw new IllegalArgumentException("Crop budget is required.");
-        getInventoryItem(budget.getCropName(), ItemType.CROP);
+        budget.bindToCrop(getInventoryItem(budget.getCropName(), ItemType.CROP).getId());
         budgets.put(budget.getId(), budget);
         if (store != null) store.saveBudgets(getBudgets());
     }

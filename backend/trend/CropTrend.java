@@ -20,7 +20,7 @@ public final class CropTrend {
                                   int sold, double soldPercent, double revenue,
                                   double estimatedProfit) {}
 
-    public record QuarterSales(QuarterPeriod period, String cropName,
+    public record QuarterSales(QuarterPeriod period, String cropId, String cropName,
                                int sold, double revenue) {}
 
     public record Report(List<CropPerformance> crops, List<QuarterSales> quarters,
@@ -76,7 +76,7 @@ public final class CropTrend {
         List<QuarterSales> quarters = new ArrayList<>();
         for (Map.Entry<QuarterKey, Integer> entry : quarterlySold.entrySet()) {
             QuarterKey key = entry.getKey();
-            quarters.add(new QuarterSales(key.period(), cropsById.get(key.cropId()).getName(),
+            quarters.add(new QuarterSales(key.period(), key.cropId(), cropsById.get(key.cropId()).getName(),
                     entry.getValue(), quarterlyRevenue.get(key)));
         }
         quarters.sort(Comparator.comparing(QuarterSales::period,

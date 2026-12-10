@@ -62,14 +62,20 @@ public class CalculatorView {
         cropName.setPromptText("e.g. Tomato");
 
         // --- materials ---
-        TextField materialName = new TextField();
-        materialName.setPromptText("Material name");
+        javafx.scene.control.ComboBox<String> materialName = new javafx.scene.control.ComboBox<>();
+        materialName.getItems().setAll(controller.materials().stream().map(i -> i.getName()).toList());
+        materialName.setPromptText("Select inventory material");
 
         TextField materialQuantity = new TextField();
-        materialQuantity.setPromptText("Quantity used");
+        materialQuantity.setPromptText("Whole units used");
 
         TextField materialPrice = new TextField();
-        materialPrice.setPromptText("Price per unit");
+        materialPrice.setPromptText("Inventory price per unit");
+        materialPrice.setEditable(false);
+        materialName.valueProperty().addListener((obs, oldValue, newValue) -> {
+            materialPrice.setText(controller.materials().stream().filter(i -> i.getName().equals(newValue))
+                    .findFirst().map(i -> Double.toString(i.getPrice())).orElse(""));
+        });
 
         Label materialList = new Label("No materials added.");
         materialList.setWrapText(true);
@@ -142,7 +148,7 @@ public class CalculatorView {
         clear.setPrefHeight(45);
         clear.setStyle(BUTTON_STYLE);
 
-        Button save = new Button("SAVE CALCULATED BUDGET");
+        Button save = new Button("SAVE BUDGET & USE MATERIALS");
         save.setStyle(BUTTON_STYLE);
         save.setDisable(true);
         for (TextField input : List.of(cropName, labor, water, other, expectedYield, retailPrice, wholesalePrice)) {
@@ -151,9 +157,10 @@ public class CalculatorView {
         priceMode.selectedToggleProperty().addListener((obs, oldValue, newValue) -> save.setDisable(true));
         save.setOnAction(event -> {
             try {
-                controller.saveDraft();
+                var alerts = controller.saveDraft();
+                if (!alerts.isEmpty()) new javafx.scene.control.Alert(javafx.scene.control.Alert.AlertType.WARNING, String.join("\n",alerts)).show();
                 status.setStyle(OK_STYLE);
-                status.setText("Calculated budget saved. Recalculate first if you changed the form.");
+                status.setText("Budget saved; listed materials deducted from stock. Repeated saves do not deduct twice.");
             } catch (IllegalArgumentException | IllegalStateException e) {
                 status.setStyle(BAD_STYLE);
                 status.setText(e.getMessage());
@@ -163,7 +170,7 @@ public class CalculatorView {
 
         addMaterial.setOnAction(event -> {
             try {
-                String name = materialName.getText();
+                String name = materialName.getValue();
 
                 if (name == null || name.isBlank()) {
                     throw new IllegalArgumentException("Material name is required.");
@@ -172,15 +179,15 @@ public class CalculatorView {
                 double quantity = parseNumber(materialQuantity.getText(), "Quantity");
                 double price = parseNumber(materialPrice.getText(), "Price");
 
-                if (quantity < 0 || price < 0) {
-                    throw new IllegalArgumentException("Quantity and price cannot be negative.");
+                if (quantity <= 0 || quantity != Math.rint(quantity) || price < 0) {
+                    throw new IllegalArgumentException("Use a positive whole quantity and a nonnegative price.");
                 }
 
                 save.setDisable(true);
                 materials.add(new Material(name.trim(), quantity, price));
                 materialList.setText(describeMaterials());
 
-                materialName.clear();
+                materialName.getSelectionModel().clearSelection();
                 materialQuantity.clear();
                 materialPrice.clear();
 
@@ -225,7 +232,7 @@ public class CalculatorView {
         clear.setOnAction(event -> {
             controller.clearDraft();
             cropName.clear();
-            materialName.clear();
+            materialName.getSelectionModel().clearSelection();
             materialQuantity.clear();
             materialPrice.clear();
             labor.clear();
@@ -245,7 +252,7 @@ public class CalculatorView {
         return panel(
                 heading("COST CALCULATOR"),
                 fieldGroup("CROP NAME", cropName),
-                caption("MATERIALS"),
+                caption("MATERIALS — stock is deducted when you save this budget"),
                 materialBox,
                 caption("OTHER COSTS"),
                 fieldGroup("LABOR", labor),
