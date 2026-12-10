@@ -21,7 +21,8 @@ public class Main extends Application{
     public void start(Stage stage){
 
         service = new BuySellService(new CsvStore(Path.of("data")));
-        LoginView landingPage = new LoginView(service);
+        app.AppContext.initialize(service);
+        LoginView landingPage = new LoginView();
 
         //temporary screen ratio
         Scene scene = new Scene(landingPage.getView());
