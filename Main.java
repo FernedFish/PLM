@@ -6,13 +6,7 @@ import backend.storage.CsvStore;
 import backend.transaction.BuySellService;
 import java.nio.file.Path;
 
-//import backend.inventory;
-//import backend.quarter.QuarterPeriod;
-//import java.util.List;
-//import view.LoginPreview;
-
 public class Main extends Application{
-    private BuySellService service;
 
     public static void main(String[] args) {
         launch(args);
@@ -20,7 +14,7 @@ public class Main extends Application{
     @Override
     public void start(Stage stage){
 
-        service = new BuySellService(new CsvStore(Path.of("data")));
+        BuySellService service = new BuySellService(new CsvStore(Path.of("data")));
         app.AppContext.initialize(service);
         LoginView landingPage = new LoginView();
 
