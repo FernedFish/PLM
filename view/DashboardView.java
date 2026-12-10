@@ -275,7 +275,7 @@ public class DashboardView {
             "-fx-text-fill: #75C990;"
         );
 
-        Label farmerName = new Label("FARMER'S NAME");
+        Label farmerName = new Label(AppContext.get().auth().currentName() == null ? "FARM RECORDS" : AppContext.get().auth().currentName());
         farmerName.setStyle(
             "-fx-font-family: 'Segoe UI';" +
             "-fx-font-size: 26px;" +
@@ -503,7 +503,7 @@ public class DashboardView {
         Button inventoryButton = createMenuButton(
             "INVENTORY",
             () -> createFeatureSection("INVENTORY",
-                    List.of("ADD CROP", "ADD MATERIAL", "EDIT / UPDATE", "DELETE"),
+                    List.of("ADD CROP", "ADD MATERIAL", "RECORD HARVEST", "USE MATERIAL", "EDIT / UPDATE", "DELETE"),
                     action -> new InventoryView(AppContext.get().inventory()).createPanel(action)),
             220
         );
@@ -527,7 +527,7 @@ public class DashboardView {
             "CROP TRENDS",
             () -> createFeatureSection("CROP TRENDS",
                     List.of("VIEW TREND", "VIEW MARKET PRICES"),
-                    action -> new TrendView(AppContext.get().trends()).createPanel(action)),
+                    action -> action.equals("VIEW MARKET PRICES") ? new MarketPriceView(AppContext.get().market()).createPanel() : new TrendView(AppContext.get().trends()).createPanel(action)),
             430
         );
 
@@ -671,12 +671,12 @@ public class DashboardView {
         heading.setAlignment(Pos.CENTER_LEFT);
 
         VBox cropInventory = createTableCard(
-            "CROP INVENTORY TABLE",
+            "CROP INVENTORY TABLE", AppContext.get().inventory().crops(),
             "Crop", "Starting Quantity", "Current Quantity", "Unit"
         );
 
         VBox materialInventory = createTableCard(
-            "FARM MATERIALS TABLE",
+            "FARM MATERIALS TABLE", AppContext.get().inventory().materials(),
             "Material", "Quantity", "Unit", "Cost"
         );
 
@@ -700,8 +700,8 @@ public class DashboardView {
         return content;
     }
 
-    // A card that looks like a table: title, column header row, and an empty body
-    private VBox createTableCard(String titleText, String... columns) {
+    // Live inventory table inside the original dashboard card.
+    private VBox createTableCard(String titleText, List<controller.InventoryController.ItemRow> rows, String... columns) {
 
         Circle dot = new Circle(4);
         dot.setFill(Color.web("#55C47D"));
@@ -717,43 +717,25 @@ public class DashboardView {
         HBox titleRow = new HBox(10, dot, title);
         titleRow.setAlignment(Pos.CENTER_LEFT);
 
-        HBox headerRow = new HBox(12);
-        headerRow.setPadding(new Insets(12, 18, 12, 18));
-        headerRow.setStyle(
-            "-fx-background-color: rgba(33, 131, 75, 0.28);" +
-            "-fx-background-radius: 10;"
-        );
-
-        for (String column : columns) {
-            Label columnLabel = new Label(column);
-            columnLabel.setPrefWidth(100);
-            columnLabel.setMaxWidth(Double.MAX_VALUE);
-            columnLabel.setStyle(
-                "-fx-font-size: 12px;" +
-                "-fx-font-weight: bold;" +
-                "-fx-text-fill: #B5C9BA;"
-            );
-            HBox.setHgrow(columnLabel, Priority.ALWAYS);
-            headerRow.getChildren().add(columnLabel);
+        javafx.scene.control.TableView<controller.InventoryController.ItemRow> body = new javafx.scene.control.TableView<>();
+        body.setPlaceholder(new Label("No items yet. Add them through Inventory."));
+        body.setColumnResizePolicy(javafx.scene.control.TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
+        body.setPrefHeight(210);
+        boolean crops = titleText.startsWith("CROP");
+        List<java.util.function.Function<controller.InventoryController.ItemRow,String>> values = crops
+                ? List.of(row -> row.name(), row -> Integer.toString(row.startingQuantity()), row -> Integer.toString(row.quantity()), row -> row.unit())
+                : List.of(row -> row.name(), row -> Integer.toString(row.quantity()), row -> row.unit(), row -> String.format("₱%.2f",row.price()));
+        for (int i = 0; i < columns.length; i++) {
+            var value = values.get(i);
+            javafx.scene.control.TableColumn<controller.InventoryController.ItemRow,String> column = new javafx.scene.control.TableColumn<>(columns[i]);
+            column.setCellValueFactory(cell -> new javafx.beans.property.ReadOnlyStringWrapper(value.apply(cell.getValue())));
+            body.getColumns().add(column);
         }
-
-        Label emptyText = new Label("Table data will appear here.");
-        emptyText.setStyle(
-            "-fx-font-size: 14px;" +
-            "-fx-text-fill: #748B7B;"
-        );
-
-        StackPane body = new StackPane(emptyText);
-        body.setMaxWidth(Double.MAX_VALUE);
-        body.setStyle(
-            "-fx-border-color: rgba(110, 190, 135, 0.2);" +
-            "-fx-border-style: dashed;" +
-            "-fx-border-radius: 10;" +
-            "-fx-border-width: 1;"
-        );
+        body.getItems().setAll(rows);
+        body.setStyle("-fx-base: #14231B; -fx-control-inner-background: #14231B; -fx-text-background-color: #F0F5F0; -fx-accent: #21834B;");
         VBox.setVgrow(body, Priority.ALWAYS);
 
-        VBox card = new VBox(16, titleRow, headerRow, body);
+        VBox card = new VBox(16, titleRow, body);
         card.setPadding(new Insets(24));
         card.setMinHeight(170);
         card.setStyle(CARD_STYLE);
@@ -838,6 +820,7 @@ public class DashboardView {
     // Back to the login page
     private void goBackToLogin() {
         backgroundAnimations.forEach(Animation::stop);
+        AppContext.get().auth().logout();
         root.getScene().setRoot(new LoginView().getView());
     }
 

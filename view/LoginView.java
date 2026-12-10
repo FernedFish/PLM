@@ -241,7 +241,7 @@ public class LoginView {
         );
 
         Label cardSubtitle = new Label(
-            "Enter your credentials to access your account."
+            "Sign in to this computer's shared farm records."
         );
 
         cardSubtitle.setWrapText(true);
@@ -269,24 +269,6 @@ public class LoginView {
         styleTextField(passwordField);
 
         VBox passwordGroup = new VBox(9, passwordLabel, passwordField);
-
-        Hyperlink forgotPassword = new Hyperlink("Forgot password?");
-        forgotPassword.setStyle(
-            "-fx-text-fill: #71C68D;" +
-            "-fx-font-size: 14px;" +
-            "-fx-border-color: transparent;" +
-            "-fx-padding: 0;"
-        );
-
-        forgotPassword.setOnAction(event ->
-            showMessage(
-                "Password Recovery",
-                "Password recovery has not been connected yet."
-            )
-        );
-
-        HBox forgotBox = new HBox(forgotPassword);
-        forgotBox.setAlignment(Pos.CENTER_RIGHT);
 
         Button signInButton = new Button("SIGN IN");
         signInButton.setMaxWidth(Double.MAX_VALUE);
@@ -323,7 +305,18 @@ public class LoginView {
             )
         );
 
-        signInButton.setOnAction(event -> openDashboard());
+        Label loginStatus = new Label("");
+        loginStatus.setWrapText(true);
+        loginStatus.setStyle("-fx-text-fill: #FFB4AB;");
+        signInButton.setOnAction(event -> {
+            try {
+                app.AppContext.get().auth().login(emailField.getText(), passwordField.getText());
+                passwordField.clear();
+                openDashboard();
+            } catch (IllegalArgumentException | java.io.UncheckedIOException error) {
+                loginStatus.setText(error instanceof java.io.UncheckedIOException ? "Could not read account data." : error.getMessage());
+            }
+        });
 
         Label signupText = new Label("Don't have an account?");
         signupText.setStyle(
@@ -340,12 +333,7 @@ public class LoginView {
             "-fx-padding: 0;"
         );
 
-        signupLink.setOnAction(event ->
-            showMessage(
-                "Sign Up",
-                "The registration screen will be connected later."
-            )
-        );
+        signupLink.setOnAction(event -> root.getScene().setRoot(new SignUpView().getView()));
 
         HBox signupBox = new HBox(7, signupText, signupLink);
         signupBox.setAlignment(Pos.CENTER);
@@ -355,8 +343,8 @@ public class LoginView {
             cardSubtitle,
             emailGroup,
             passwordGroup,
-            forgotBox,
             signInButton,
+            loginStatus,
             signupBox
         );
 

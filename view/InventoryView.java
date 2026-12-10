@@ -64,6 +64,8 @@ public class InventoryView {
 
         switch (action) {
 
+            case "RECORD HARVEST": return createHarvestPanel();
+            case "USE MATERIAL": return createMaterialUsePanel();
             case "ADD CROP":
                 return createAddCropPanel();
 
@@ -79,6 +81,39 @@ public class InventoryView {
             default:
                 return new VBox(10, new Label("Unknown action: " + action));
         }
+    }
+
+    private VBox createHarvestPanel() {
+        ComboBox<String> crop = new ComboBox<>();
+        crop.getItems().setAll(controller.crops().stream().map(ItemRow::name).toList());
+        crop.setPromptText("Select crop");
+        TextField quantity = new TextField(); quantity.setPromptText("Whole units harvested");
+        Label status = statusLabel(); Button save = new Button("RECORD HARVEST"); stylePrimary(save);
+        save.setOnAction(event -> { Result result = controller.harvest(crop.getValue(),quantity.getText()); show(status,result); if (result.success()) quantity.clear(); });
+        return panel(heading("RECORD HARVEST"), fieldGroup("CROP",crop), fieldGroup("QUANTITY IN THE CROP'S INVENTORY UNIT",quantity),save,status);
+    }
+
+    private VBox createMaterialUsePanel() {
+        ComboBox<String> crop = new ComboBox<>(); crop.setPromptText("Select crop");
+        crop.getItems().setAll(controller.crops().stream().map(ItemRow::name).toList());
+        ComboBox<String> material = new ComboBox<>(); material.setPromptText("Select material");
+        material.getItems().setAll(controller.materials().stream().map(ItemRow::name).toList());
+        ComboBox<backend.calculator.CropBudget> budget = new ComboBox<>(); budget.setPromptText("Select saved crop budget");
+        budget.setConverter(new javafx.util.StringConverter<>() {
+            public String toString(backend.calculator.CropBudget b) { return b == null ? "" : b.getCropName()+" — "+b.getId(); }
+            public backend.calculator.CropBudget fromString(String s) { return null; }
+        });
+        crop.valueProperty().addListener((o,a,b) -> { budget.getItems().setAll(controller.budgets(b)); if(budget.getItems().size()==1) budget.getSelectionModel().selectFirst(); });
+        TextField quantity = new TextField(); quantity.setPromptText("Whole units used");
+        Label status = statusLabel(); Button save = new Button("USE MATERIAL"); stylePrimary(save);
+        save.setOnAction(event -> {
+            Result result = controller.useMaterial(material.getValue(),quantity.getText(),budget.getValue()); show(status,result);
+            if (result.success()) quantity.clear();
+            if (!result.alerts().isEmpty()) new javafx.scene.control.Alert(javafx.scene.control.Alert.AlertType.WARNING,String.join("\n",result.alerts())).show();
+        });
+        return panel(heading("USE MATERIAL"),hint("Record additional usage here. Materials already saved through the calculator were deducted there."),
+                fieldGroup("CROP",crop),fieldGroup("BUDGET",budget),fieldGroup("MATERIAL",material),
+                fieldGroup("QUANTITY IN THE MATERIAL'S INVENTORY UNIT",quantity),save,status);
     }
 
     // ----- ADD CROP -----
@@ -223,7 +258,7 @@ public class InventoryView {
                 fieldGroup("NEW PRICE PER UNIT", price),
                 update,
                 status,
-                hint("Only the price can be changed for now. Stock changes go through BUY & SELL.")
+                hint("Only the price can be changed for now. Use Record Harvest, Use Material, or Buy & Sell to change stock.")
         );
     }
 
@@ -237,13 +272,13 @@ public class InventoryView {
         info.setWrapText(true);
 
         Label warning = new Label(
-                "Deleting an item removes it from inventory permanently. "
-                + "Past transactions are kept in the history.");
+                "Archiving an item removes it from active inventory. "
+                + "Its history and budgets remain available in reports.");
         warning.setWrapText(true);
 
         Label status = statusLabel();
 
-        Button confirm = new Button("DELETE PERMANENTLY");
+        Button confirm = new Button("ARCHIVE ITEM");
         styleDanger(confirm);
         confirm.disableProperty().bind(
                 itemBox.getSelectionModel().selectedItemProperty().isNull());

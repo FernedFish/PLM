@@ -48,10 +48,11 @@ public class TrendView {
     }
 
     public VBox createPanel(String action) {
-        return "VIEW TREND".equals(action)
-                ? buildTrend()
-                : new VBox(10, new Label(
-                        "Market prices need an outside price source (user input). Not built yet."));
+        return switch (action) {
+            case "VIEW TREND" -> buildTrend();
+            case "VIEW MARKET PRICES" -> new MarketPriceView(app.AppContext.get().market()).createPanel();
+            default -> throw new IllegalArgumentException("Unknown trend action: " + action);
+        };
     }
 
     private VBox buildTrend() {
