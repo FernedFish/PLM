@@ -425,7 +425,7 @@ public class DashboardView {
 
         // UPDATED MESSAGE
         Label subtitle = new Label(
-            "These are the people behind the code."
+            "These are the people behind the project."
         );
 
         subtitle.setStyle(
@@ -435,8 +435,8 @@ public class DashboardView {
 
         // TEAM MEMBERS
         Label members = new Label(
-            "RONZEL JUDIADAN  •  IMAN LARENA  •  GLAIZA RICO\n" +
-            "JOSH PABUALAN  •  RAFAEL VICTORIANO"
+            "GUI -> RONZEL JUDIADAN    \n LOGIC/BACKEND -> IMAN LARENA \n   LOGIC/BACKEND -> GLAIZA RICO\n" +
+            "LOGIC/BACKEND -> JOSH PABUALAN   \n LOGIC/BACKEND -> RAFAEL VICTORIANO"
         );
 
         members.setStyle(
