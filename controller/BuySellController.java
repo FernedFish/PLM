@@ -80,7 +80,7 @@ public final class BuySellController {
     }
 
     public List<CropBudget> budgets(String cropName) {
-        return service.getBudgets().stream().filter(b -> b.getCropName().equalsIgnoreCase(cropName)).toList();
+        return cropName == null ? List.of() : service.getBudgetsForCrop(cropName);
     }
 
     public Result sell(String itemName, String quantityText, String priceText, CropBudget budget) {

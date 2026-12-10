@@ -11,18 +11,22 @@ public final class TrendController {
     public record QuarterRow(QuarterPeriod period, Map<String, Integer> soldByCrop) {}
     private final BuySellService service;
     public TrendController(BuySellService service) { this.service = Objects.requireNonNull(service); }
-    private CropTrend.Report report() { return CropTrend.analyze(service.getAllItems(), service.getTransactions()); }
+    private CropTrend.Report report() { return CropTrend.analyze(service.getReportingItems(), service.getTransactions()); }
+
+    private String displayName(String id, String name) {
+        return service.getAllItems().stream().anyMatch(i -> i.getId().equals(id)) ? name : name + " (archived " + id.substring(0, Math.min(8, id.length())) + ")";
+    }
 
     public List<CropReport> reports(Integer year) {
         CropTrend.Report report = report();
         List<CropReport> rows = new ArrayList<>();
         for (var crop : report.crops()) {
-            var sales = report.quarters().stream().filter(q -> q.cropName().equals(crop.name())
+            var sales = report.quarters().stream().filter(q -> q.cropId().equals(crop.cropId())
                     && (year == null || q.period().year() == year)).toList();
             int sold = sales.stream().mapToInt(CropTrend.QuarterSales::sold).sum();
             double revenue = sales.stream().mapToDouble(CropTrend.QuarterSales::revenue).sum();
             double ratio = crop.available() == 0 ? 0 : 100.0 * sold / crop.available();
-            rows.add(new CropReport(crop.name(), sold, crop.available(), ratio,
+            rows.add(new CropReport(displayName(crop.cropId(), crop.name()), sold, crop.available(), ratio,
                     sold == 0 ? "No sales" : "Sales recorded", revenue));
         }
         rows.sort(Comparator.comparingDouble(CropReport::ratio).reversed().thenComparing(CropReport::name));
@@ -34,7 +38,7 @@ public final class TrendController {
                 Comparator.comparingInt(QuarterPeriod::year).thenComparing(p -> p.quarter().ordinal()));
         for (var sale : report().quarters()) {
             if (year != null && sale.period().year() != year) continue;
-            grouped.computeIfAbsent(sale.period(), p -> new TreeMap<>()).merge(sale.cropName(), sale.sold(), Integer::sum);
+            grouped.computeIfAbsent(sale.period(), p -> new TreeMap<>()).merge(displayName(sale.cropId(), sale.cropName()), sale.sold(), Integer::sum);
         }
         return grouped.entrySet().stream().map(e -> new QuarterRow(e.getKey(), Map.copyOf(e.getValue()))).toList();
     }
