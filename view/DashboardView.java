@@ -25,6 +25,7 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
+import javafx.scene.layout.TilePane;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.Circle;
@@ -42,13 +43,8 @@ import java.util.function.Function;
 
 public class DashboardView {
 
-    /**
-     * Put your logo here (PNG with a transparent background works best).
-     * If the file doesn't exist yet, a placeholder in the login-page style is shown.
-     */
     private static final String LOGO_PATH = "assets/plm-logo-icon.png";
 
-    // ===== Shared look (taken from the login page) =====
     private static final String BACKGROUND_STYLE =
         "-fx-background-color: linear-gradient(" +
         "to bottom right, #080F0C, #10251A, #07100C);";
@@ -101,8 +97,8 @@ public class DashboardView {
         "-fx-cursor: hand;" +
         "-fx-effect: dropshadow(gaussian, rgba(40, 190, 100, 0.45), 18, 0.2, 0, 0);";
 
-    private final StackPane shell;      // background + content
-    private final BorderPane root;      // header / menu / center
+    private final StackPane shell;
+    private final BorderPane root;
 
     // Animations
     private final List<Animation> backgroundAnimations = new ArrayList<>();
@@ -129,7 +125,6 @@ public class DashboardView {
         shell = new StackPane(createGeometricBackground(), root);
         shell.setStyle(BACKGROUND_STYLE);
 
-        // Start the animations once the screen is actually on display
         shell.sceneProperty().addListener((obs, oldScene, newScene) -> {
             if (newScene != null && !shown) {
                 shown = true;
@@ -145,8 +140,9 @@ public class DashboardView {
     }
 
     // =====================================================
-    // Background (same shapes and glow as the login page)
+    // Background
     // =====================================================
+
     private StackPane createGeometricBackground() {
 
         StackPane background = new StackPane();
@@ -165,6 +161,7 @@ public class DashboardView {
             -30.0, 220.0,
             -180.0, 70.0
         );
+
         mainDiamond.setFill(Color.rgb(24, 115, 65, 0.32));
         mainDiamond.setStroke(Color.rgb(75, 210, 120, 0.55));
         mainDiamond.setStrokeWidth(1.5);
@@ -179,6 +176,7 @@ public class DashboardView {
             0.0, 145.0,
             -145.0, 0.0
         );
+
         secondShape.setFill(Color.rgb(35, 155, 85, 0.23));
         secondShape.setStroke(Color.rgb(90, 220, 140, 0.4));
         secondShape.setStrokeWidth(1.2);
@@ -192,6 +190,7 @@ public class DashboardView {
             20.0, 145.0,
             -105.0, 45.0
         );
+
         thirdShape.setFill(Color.rgb(12, 80, 48, 0.5));
         thirdShape.setStroke(Color.rgb(60, 175, 105, 0.35));
         thirdShape.setStrokeWidth(1);
@@ -205,6 +204,7 @@ public class DashboardView {
             0.0, 85.0,
             -100.0, 0.0
         );
+
         fourthShape.setFill(Color.rgb(45, 190, 100, 0.16));
         fourthShape.setStroke(Color.rgb(100, 230, 150, 0.4));
         fourthShape.setStrokeWidth(1);
@@ -218,7 +218,6 @@ public class DashboardView {
         smallGlow.setTranslateX(-720);
         smallGlow.setTranslateY(300);
 
-        // Cache the glowing shapes so the animation stays smooth
         for (Node shape : new Node[] {
             glow, mainDiamond, secondShape, thirdShape, fourthShape, smallGlow
         }) {
@@ -226,7 +225,6 @@ public class DashboardView {
             shape.setCacheHint(CacheHint.SPEED);
         }
 
-        // Slow pulse on the glows, slow drift on the shapes
         pulse(glow, 0.55, 5.0);
         pulse(smallGlow, 0.5, 6.5);
         drift(mainDiamond, -16, 8.0);
@@ -247,25 +245,30 @@ public class DashboardView {
     }
 
     private void pulse(Node node, double minOpacity, double seconds) {
+
         FadeTransition fade = new FadeTransition(Duration.seconds(seconds), node);
         fade.setFromValue(1.0);
         fade.setToValue(minOpacity);
         fade.setAutoReverse(true);
         fade.setCycleCount(Animation.INDEFINITE);
+
         backgroundAnimations.add(fade);
     }
 
     private void drift(Node node, double byY, double seconds) {
+
         TranslateTransition move = new TranslateTransition(Duration.seconds(seconds), node);
         move.setByY(byY);
         move.setAutoReverse(true);
         move.setCycleCount(Animation.INDEFINITE);
+
         backgroundAnimations.add(move);
     }
 
     // =====================================================
     // Header
     // =====================================================
+
     private HBox createHeader() {
 
         Label welcome = new Label("WELCOME BACK");
@@ -305,7 +308,10 @@ public class DashboardView {
         return header;
     }
 
-    // The logo is a button: click it to see the team popup (easter egg)
+    // =====================================================
+    // Logo button
+    // =====================================================
+
     private Button createLogoButton() {
 
         Button logo = new Button();
@@ -346,6 +352,7 @@ public class DashboardView {
             hoverAnimate(logo, 0, 1.0);
         });
 
+        // OPEN PHOTO GALLERY WHEN CLICKED
         logo.setOnAction(event -> showTeamPopup());
 
         return logo;
@@ -356,18 +363,20 @@ public class DashboardView {
         File file = new File(LOGO_PATH);
 
         if (file.exists()) {
+
             Image image = new Image(file.toURI().toString(), 256, 256, true, true);
 
             if (!image.isError()) {
+
                 ImageView imageView = new ImageView(image);
                 imageView.setFitWidth(62);
                 imageView.setFitHeight(62);
                 imageView.setPreserveRatio(true);
+
                 return imageView;
             }
         }
 
-        // Placeholder until the real logo is added (same style as the login page)
         Circle outerRing = new Circle(28);
         outerRing.setFill(Color.TRANSPARENT);
         outerRing.setStroke(Color.rgb(75, 190, 115, 0.45));
@@ -389,103 +398,230 @@ public class DashboardView {
     }
 
     // =====================================================
-    // Team photo popup
+    // FULL-SCREEN TEAM PHOTO GALLERY
     // =====================================================
+
     private void showTeamPopup() {
 
         Stage popup = new Stage();
 
         popup.initModality(Modality.APPLICATION_MODAL);
+
         if (root.getScene() != null) {
             popup.initOwner(root.getScene().getWindow());
         }
+
         popup.setTitle("The People Behind PLM");
 
+        // TITLE
         Label title = new Label("THE PEOPLE BEHIND PLM");
+
         title.setStyle(
             "-fx-font-family: 'Segoe UI';" +
-            "-fx-font-size: 22px;" +
+            "-fx-font-size: 28px;" +
             "-fx-font-weight: bold;" +
             "-fx-text-fill: #F2F7F3;"
         );
 
-        // Replace this placeholder with the team photo later
-        Label photoText = new Label("GROUP PHOTO\n\nOur team photo goes here");
-        photoText.setStyle(
-            "-fx-font-size: 16px;" +
-            "-fx-text-fill: #A2B5A8;" +
+        // UPDATED MESSAGE
+        Label subtitle = new Label(
+            "These are the people behind the project."
+        );
+
+        subtitle.setStyle(
+            "-fx-font-size: 14px;" +
+            "-fx-text-fill: #A9C5B0;"
+        );
+
+        // TEAM MEMBERS
+        Label members = new Label(
+            "GUI -> RONZEL JUDIADAN    \n LOGIC/BACKEND -> IMAN LARENA \n   LOGIC/BACKEND -> GLAIZA RICO\n" +
+            "LOGIC/BACKEND -> JOSH PABUALAN   \n LOGIC/BACKEND -> RAFAEL VICTORIANO"
+        );
+
+        members.setStyle(
+            "-fx-font-size: 13px;" +
+            "-fx-font-weight: bold;" +
+            "-fx-text-fill: #75C990;" +
             "-fx-text-alignment: center;"
         );
 
-        StackPane photoPlaceholder = new StackPane(photoText);
-        photoPlaceholder.setPrefHeight(300);
-        photoPlaceholder.setMaxWidth(Double.MAX_VALUE);
-        photoPlaceholder.setStyle(
-            "-fx-background-color: rgba(20, 35, 27, 0.90);" +
-            "-fx-background-radius: 14;" +
-            "-fx-border-color: rgba(110, 190, 135, 0.45);" +
-            "-fx-border-style: dashed;" +
-            "-fx-border-radius: 14;" +
-            "-fx-border-width: 1.5;"
-        );
+        members.setWrapText(true);
 
-        Label description = new Label("PLM DEVELOPMENT TEAM");
-        description.setStyle(
-            "-fx-font-size: 13px;" +
-            "-fx-font-weight: bold;" +
-            "-fx-text-fill: #75C990;"
-        );
+        // CLOSE BUTTON
+        Button closeButton = new Button("✕ CLOSE");
 
-        Button closeButton = new Button("CLOSE");
-        closeButton.setPrefWidth(140);
-        closeButton.setPrefHeight(44);
-
-        String closeBase =
+        closeButton.setStyle(
             "-fx-background-color: #21834B;" +
             "-fx-text-fill: white;" +
-            "-fx-font-size: 14px;" +
+            "-fx-font-size: 13px;" +
             "-fx-font-weight: bold;" +
-            "-fx-background-radius: 8;" +
-            "-fx-cursor: hand;";
+            "-fx-background-radius: 9;" +
+            "-fx-padding: 10 18;" +
+            "-fx-cursor: hand;"
+        );
 
-        String closeHover =
-            "-fx-background-color: #2CA45D;" +
-            "-fx-text-fill: white;" +
-            "-fx-font-size: 14px;" +
-            "-fx-font-weight: bold;" +
-            "-fx-background-radius: 8;" +
-            "-fx-cursor: hand;";
-
-        closeButton.setStyle(closeBase);
-        closeButton.setOnMouseEntered(event -> closeButton.setStyle(closeHover));
-        closeButton.setOnMouseExited(event -> closeButton.setStyle(closeBase));
         closeButton.setOnAction(event -> popup.close());
 
-        VBox content = new VBox(20);
-        content.setPadding(new Insets(30));
-        content.setAlignment(Pos.CENTER);
-        content.setStyle(BACKGROUND_STYLE);
-
-        content.getChildren().addAll(
-            title,
-            photoPlaceholder,
-            description,
+        HBox heading = new HBox(
+            18,
+            new VBox(8, title, subtitle, members),
             closeButton
         );
 
-        Scene scene = new Scene(content, 550, 520);
+        heading.setAlignment(Pos.CENTER_LEFT);
+        HBox.setHgrow(heading.getChildren().get(0), Priority.ALWAYS);
+
+        // PHOTO GRID
+        TilePane photoGrid = new TilePane();
+
+        photoGrid.setHgap(18);
+        photoGrid.setVgap(18);
+        photoGrid.setPrefColumns(3);
+        photoGrid.setTileAlignment(Pos.CENTER);
+        photoGrid.setPadding(new Insets(8));
+
+        // PHOTO FOLDER
+        File photoFolder = new File("assets/team-photos");
+
+        File[] photos = photoFolder.listFiles(file -> {
+
+            String name = file.getName().toLowerCase();
+
+            return file.isFile() && (
+                name.endsWith(".png") ||
+                name.endsWith(".jpg") ||
+                name.endsWith(".jpeg") ||
+                name.endsWith(".gif") ||
+                name.endsWith(".webp")
+            );
+        });
+
+        // LOAD AND DISPLAY PHOTOS
+        if (photos != null && photos.length > 0) {
+
+            java.util.Arrays.sort(photos, (a, b) ->
+                a.getName().compareToIgnoreCase(b.getName())
+            );
+
+            for (File photo : photos) {
+
+                Image image = new Image(
+                    photo.toURI().toString(),
+                    520,
+                    360,
+                    true,
+                    true
+                );
+
+                if (!image.isError()) {
+
+                    ImageView imageView = new ImageView(image);
+
+                    imageView.setFitWidth(340);
+                    imageView.setFitHeight(250);
+                    imageView.setPreserveRatio(true);
+                    imageView.setSmooth(true);
+
+                    StackPane imageFrame = new StackPane(imageView);
+
+                    imageFrame.setPrefSize(340, 250);
+
+                    imageFrame.setStyle(
+                        "-fx-background-color: rgba(20, 35, 27, 0.92);" +
+                        "-fx-background-radius: 14;" +
+                        "-fx-border-color: rgba(110, 190, 135, 0.35);" +
+                        "-fx-border-radius: 14;" +
+                        "-fx-border-width: 1.2;" +
+                        "-fx-padding: 6;"
+                    );
+
+                    imageFrame.setEffect(cardShadow());
+
+                    photoGrid.getChildren().add(imageFrame);
+                }
+            }
+        }
+
+        // EMPTY FOLDER MESSAGE
+        if (photoGrid.getChildren().isEmpty()) {
+
+            Label emptyMessage = new Label(
+                "No team photos yet!\n\n" +
+                "Add your pictures to:\n" +
+                "assets/team-photos/\n\n" +
+                "Supported formats: JPG, JPEG, PNG, GIF, WEBP"
+            );
+
+            emptyMessage.setStyle(
+                "-fx-font-size: 17px;" +
+                "-fx-text-fill: #A9C5B0;" +
+                "-fx-text-alignment: center;" +
+                "-fx-line-spacing: 7px;"
+            );
+
+            StackPane emptyState = new StackPane(emptyMessage);
+
+            emptyState.setMinHeight(320);
+            emptyState.setMaxWidth(Double.MAX_VALUE);
+
+            emptyState.setStyle(
+                "-fx-background-color: rgba(20, 35, 27, 0.75);" +
+                "-fx-background-radius: 16;" +
+                "-fx-border-color: rgba(110, 190, 135, 0.35);" +
+                "-fx-border-radius: 16;" +
+                "-fx-border-width: 1;"
+            );
+
+            photoGrid.getChildren().add(emptyState);
+        }
+
+        // SCROLLABLE GALLERY
+        ScrollPane galleryScroll = new ScrollPane(photoGrid);
+
+        galleryScroll.setFitToWidth(true);
+
+        galleryScroll.setHbarPolicy(
+            ScrollPane.ScrollBarPolicy.NEVER
+        );
+
+        galleryScroll.setStyle(
+            "-fx-background: transparent;" +
+            "-fx-background-color: transparent;" +
+            "-fx-border-color: transparent;"
+        );
+
+        VBox.setVgrow(galleryScroll, Priority.ALWAYS);
+
+        // MAIN LAYOUT
+        VBox content = new VBox(
+            22,
+            heading,
+            galleryScroll
+        );
+
+        content.setPadding(new Insets(30, 38, 30, 38));
+        content.setStyle(BACKGROUND_STYLE);
+
+        Scene scene = new Scene(content, 1200, 800);
 
         popup.setScene(scene);
-        popup.setResizable(false);
-        popup.showAndWait();
+        popup.setMinWidth(800);
+        popup.setMinHeight(600);
+
+        // OPEN FULL SCREEN
+        popup.setFullScreen(true);
+        popup.show();
     }
 
     // =====================================================
     // Main menu
     // =====================================================
+
     private VBox createMainMenu() {
 
         Label title = new Label("MAIN MENU");
+
         title.setStyle(
             "-fx-font-family: 'Segoe UI';" +
             "-fx-font-size: 20px;" +
@@ -518,8 +654,11 @@ public class DashboardView {
 
         Button calculatorButton = createMenuButton(
             "COST CALCULATOR",
-            () -> createFeaturePage(new CalculatorView(AppContext.get().calculator()).createPanel("CALCULATE"),
-                    this::showDashboardHome, "← BACK TO DASHBOARD"),
+            () -> createFeaturePage(
+                new CalculatorView(AppContext.get().calculator()).createPanel("CALCULATE"),
+                this::showDashboardHome,
+                "← BACK TO DASHBOARD"
+            ),
             360
         );
 
@@ -537,6 +676,7 @@ public class DashboardView {
         Button backToLoginButton = createBackToLoginButton();
 
         Label footer = new Label("PLAN   •   TRACK   •   GROW");
+
         footer.setStyle(
             "-fx-font-size: 11px;" +
             "-fx-font-weight: bold;" +
@@ -544,6 +684,7 @@ public class DashboardView {
         );
 
         VBox menu = new VBox(14);
+
         menu.setPadding(new Insets(28, 22, 22, 22));
         menu.setPrefWidth(270);
         menu.setMinWidth(270);
@@ -568,7 +709,11 @@ public class DashboardView {
         return menu;
     }
 
-    private Button createMenuButton(String text, Supplier<Parent> pageFactory, int delayMillis) {
+    private Button createMenuButton(
+        String text,
+        Supplier<Parent> pageFactory,
+        int delayMillis
+    ) {
 
         Button button = new Button(text);
 
@@ -578,18 +723,22 @@ public class DashboardView {
         button.setStyle(MENU_BASE);
 
         button.setOnMouseEntered(event -> {
+
             if (button != activeMenuButton) {
                 button.setStyle(MENU_HOVER);
             }
+
             hoverAnimate(button, 6, 1.0);
         });
 
         button.setOnMouseExited(event -> {
+
             applyMenuStyle(button);
             hoverAnimate(button, 0, 1.0);
         });
 
         button.setOnAction(event -> {
+
             setActiveMenuButton(button);
             showPage(pageFactory.get());
         });
@@ -628,6 +777,7 @@ public class DashboardView {
             "-fx-cursor: hand;";
 
         button.setStyle(base);
+
         button.setOnMouseEntered(event -> button.setStyle(hover));
         button.setOnMouseExited(event -> button.setStyle(base));
         button.setOnAction(event -> goBackToLogin());
@@ -647,9 +797,11 @@ public class DashboardView {
     // =====================================================
     // Dashboard home
     // =====================================================
+
     private VBox createDashboardHome() {
 
         Label title = new Label("INVENTORY OVERVIEW");
+
         title.setStyle(
             "-fx-font-family: 'Segoe UI';" +
             "-fx-font-size: 36px;" +
@@ -658,7 +810,10 @@ public class DashboardView {
             "-fx-effect: dropshadow(gaussian, rgba(40, 190, 100, 0.35), 18, 0.35, 0, 0);"
         );
 
-        Label subtitle = new Label("Your crops and farm materials at a glance.");
+        Label subtitle = new Label(
+            "Your crops and farm materials at a glance."
+        );
+
         subtitle.setStyle(
             "-fx-font-size: 15px;" +
             "-fx-text-fill: #A2B5A8;"
@@ -684,6 +839,7 @@ public class DashboardView {
         VBox.setVgrow(materialInventory, Priority.ALWAYS);
 
         VBox content = new VBox(22);
+
         content.setPadding(new Insets(0, 0, 0, 0));
         content.setAlignment(Pos.TOP_LEFT);
 
@@ -708,6 +864,7 @@ public class DashboardView {
         dot.setEffect(new DropShadow(12, Color.web("#25A85A")));
 
         Label title = new Label(titleText);
+
         title.setStyle(
             "-fx-font-size: 15px;" +
             "-fx-font-weight: bold;" +
@@ -750,50 +907,94 @@ public class DashboardView {
     // =====================================================
     // Navigation
     // =====================================================
-    // Keep the restored dashboard shell while routing actions to the working forms.
-    private Parent createFeatureSection(String titleText, List<String> actions,
-                                        Function<String, VBox> panelFactory) {
+
+    private Parent createFeatureSection(
+        String titleText,
+        List<String> actions,
+        Function<String, VBox> panelFactory
+    ) {
+
         Label title = new Label(titleText);
         title.setStyle("-fx-font-size: 22px; -fx-font-weight: bold;");
+
         VBox menu = new VBox(16, title);
         menu.setPadding(new Insets(20));
+
         for (String action : actions) {
+
             Button button = new Button(action);
+
             button.setMaxWidth(Double.MAX_VALUE);
             button.setPrefHeight(48);
-            button.setStyle("-fx-background-color: #21834B; -fx-text-fill: white; -fx-font-weight: bold;");
-            button.setOnAction(event -> showPage(createFeaturePage(panelFactory.apply(action),
-                    () -> showPage(createFeatureSection(titleText, actions, panelFactory)),
-                    "← BACK TO " + titleText)));
+
+            button.setStyle(
+                "-fx-background-color: #21834B;" +
+                "-fx-text-fill: white;" +
+                "-fx-font-weight: bold;"
+            );
+
+            button.setOnAction(event ->
+                showPage(
+                    createFeaturePage(
+                        panelFactory.apply(action),
+                        () -> showPage(
+                            createFeatureSection(titleText, actions, panelFactory)
+                        ),
+                        "← BACK TO " + titleText
+                    )
+                )
+            );
+
             menu.getChildren().add(button);
         }
-        return createFeaturePage(menu, this::showDashboardHome, "← BACK TO DASHBOARD");
+
+        return createFeaturePage(
+            menu,
+            this::showDashboardHome,
+            "← BACK TO DASHBOARD"
+        );
     }
 
-    private Parent createFeaturePage(VBox panel, Runnable onBack, String backText) {
+    private Parent createFeaturePage(
+        VBox panel,
+        Runnable onBack,
+        String backText
+    ) {
+
         Button back = new Button(backText);
+
         back.setPrefHeight(40);
         back.setOnAction(event -> onBack.run());
+
         panel.getChildren().add(0, back);
+
         ScrollPane scroll = new ScrollPane(panel);
+
         scroll.setFitToWidth(true);
-        scroll.setStyle("-fx-background: #EEF4EF; -fx-background-color: transparent;");
+
+        scroll.setStyle(
+            "-fx-background: #EEF4EF;" +
+            "-fx-background-color: transparent;"
+        );
+
         return scroll;
     }
 
     private void showDashboardHome() {
+
         setActiveMenuButton(null);
 
         Node home = createDashboardHome();
+
         root.setCenter(home);
+
         BorderPane.setMargin(home, new Insets(25, 0, 0, 0));
     }
 
-    // Other screens still use the old light wireframe style, so they sit
-    // inside a light rounded card until they get their own redesign.
     private void showPage(Parent page) {
 
         StackPane pageCard = new StackPane(page);
+
         pageCard.setStyle(
             "-fx-background-color: #EEF4EF;" +
             "-fx-background-radius: 18;" +
@@ -802,23 +1003,31 @@ public class DashboardView {
         );
 
         Rectangle clip = new Rectangle();
+
         clip.setArcWidth(36);
         clip.setArcHeight(36);
+
         clip.widthProperty().bind(pageCard.widthProperty());
         clip.heightProperty().bind(pageCard.heightProperty());
+
         pageCard.setClip(clip);
 
         root.setCenter(pageCard);
+
         BorderPane.setMargin(pageCard, new Insets(25, 0, 0, 0));
 
-        FadeTransition fade = new FadeTransition(Duration.millis(300), pageCard);
+        FadeTransition fade = new FadeTransition(
+            Duration.millis(300),
+            pageCard
+        );
+
         fade.setFromValue(0);
         fade.setToValue(1);
         fade.play();
     }
 
-    // Back to the login page
     private void goBackToLogin() {
+
         backgroundAnimations.forEach(Animation::stop);
         AppContext.get().auth().logout();
         root.getScene().setRoot(new LoginView().getView());
@@ -827,23 +1036,32 @@ public class DashboardView {
     // =====================================================
     // Helpers
     // =====================================================
+
     private DropShadow cardShadow() {
         return new DropShadow(35, 0, 15, Color.rgb(0, 0, 0, 0.4));
     }
 
-    // Fade + slide up when something first appears
     private void entrance(Node node, int delayMillis) {
 
         node.setOpacity(0);
         node.setTranslateY(20);
 
-        FadeTransition fade = new FadeTransition(Duration.millis(500), node);
+        FadeTransition fade = new FadeTransition(
+            Duration.millis(500),
+            node
+        );
+
         fade.setToValue(1);
 
-        TranslateTransition slide = new TranslateTransition(Duration.millis(500), node);
+        TranslateTransition slide = new TranslateTransition(
+            Duration.millis(500),
+            node
+        );
+
         slide.setToY(0);
 
         ParallelTransition entrance = new ParallelTransition(fade, slide);
+
         entrance.setDelay(Duration.millis(delayMillis));
 
         if (shown) {
@@ -853,25 +1071,33 @@ public class DashboardView {
         }
     }
 
-    // Smooth move/scale used for hover effects
     private void hoverAnimate(Node node, double toX, double toScale) {
 
         Object previous = node.getProperties().get("hoverAnimation");
+
         if (previous instanceof Animation) {
             ((Animation) previous).stop();
         }
 
-        TranslateTransition move = new TranslateTransition(Duration.millis(150), node);
+        TranslateTransition move = new TranslateTransition(
+            Duration.millis(150),
+            node
+        );
+
         move.setToX(toX);
 
-        ScaleTransition scale = new ScaleTransition(Duration.millis(150), node);
+        ScaleTransition scale = new ScaleTransition(
+            Duration.millis(150),
+            node
+        );
+
         scale.setToX(toScale);
         scale.setToY(toScale);
 
         ParallelTransition both = new ParallelTransition(move, scale);
+
         node.getProperties().put("hoverAnimation", both);
+
         both.play();
     }
-
-
 }
