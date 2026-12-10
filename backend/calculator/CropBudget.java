@@ -51,15 +51,12 @@ public class CropBudget {
         if (q == null) {
             throw new IllegalArgumentException("Quarter is required.");
         }
-
         this.q = q;
     }
 
     public Quarter getQ() {
         return q;
     }
-
-    // mats
 
     /** Adds an amount of a farm material using its current inventory price and unit. */
     public void addMaterial(InventoryItem material, double quantityUsed) {
