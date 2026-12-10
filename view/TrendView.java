@@ -32,11 +32,6 @@ import java.util.function.Function;
  */
 public class TrendView {
 
-    private static final String TITLE_STYLE = "-fx-font-size: 22px;";
-    private static final String CAPTION_STYLE = "-fx-font-size: 12px; -fx-font-weight: bold;";
-    private static final String MONO_STYLE = "-fx-font-family: 'Consolas'; -fx-font-size: 12px;";
-    private static final String BOX_STYLE = "-fx-border-color: black; -fx-border-width: 1;";
-
     private final TrendController controller;
 
     public TrendView(TrendController controller) {
@@ -61,6 +56,7 @@ public class TrendView {
         TableView<CropReport> table = new TableView<>();
         table.setPlaceholder(new Label("No crops yet."));
         table.setPrefHeight(220);
+        table.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
 
         table.getColumns().add(column("Crop", r -> r.name(), 120));
         table.getColumns().add(column("Sold", r -> String.valueOf(r.sold()), 70));
@@ -81,14 +77,18 @@ public class TrendView {
         recommendation.setWrapText(true);
 
         Label quarterly = new Label("");
-        quarterly.setStyle(MONO_STYLE);
         quarterly.setWrapText(true);
+        quarterly.getStyleClass().add("plm-mono");
 
         VBox quarterlyBox = new VBox(quarterly);
-        quarterlyBox.setPadding(new Insets(12));
-        quarterlyBox.setStyle(BOX_STYLE);
+        quarterlyBox.setPadding(new Insets(14));
+        quarterlyBox.getStyleClass().add("plm-inset");
 
         CheckBox thisYear = new CheckBox("This year only");
+
+        Label note = new Label("Sold share compares selected-period sales with lifetime supply. Tied best quarters show the earliest.");
+        note.setWrapText(true);
+        note.getStyleClass().add("plm-hint");
 
         Runnable refresh = () -> {
             Integer year = thisYear.isSelected() ? LocalDate.now().getYear() : null;
@@ -134,7 +134,7 @@ public class TrendView {
                 heading("MARKET TREND"),
                 recommendation,
                 thisYear,
-                new Label("Sold share compares selected-period sales with lifetime supply. Tied best quarters show the earliest."),
+                note,
                 chart,
                 caption("CROP RANKING"),
                 table,
@@ -204,21 +204,22 @@ public class TrendView {
     }
 
     private static VBox panel(Node... children) {
-        VBox content = new VBox(15);
-        content.setPadding(new Insets(20));
+        VBox content = new VBox(14);
+        content.setPadding(new Insets(26));
+        content.getStyleClass().add("plm-card");
         content.getChildren().addAll(children);
         return content;
     }
 
     private static Label heading(String text) {
         Label label = new Label(text);
-        label.setStyle(TITLE_STYLE);
+        label.getStyleClass().add("plm-heading");
         return label;
     }
 
     private static Label caption(String text) {
         Label label = new Label(text);
-        label.setStyle(CAPTION_STYLE);
+        label.getStyleClass().add("plm-caption");
         return label;
     }
 }
