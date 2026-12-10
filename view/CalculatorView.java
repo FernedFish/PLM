@@ -28,18 +28,6 @@ import java.util.List;
  */
 public class CalculatorView {
 
-    private static final String BUTTON_STYLE =
-            "-fx-background-color: white;" +
-            "-fx-border-color: black;" +
-            "-fx-font-size: 15px;";
-
-    private static final String TITLE_STYLE = "-fx-font-size: 22px; -fx-text-fill: black;";
-    private static final String CAPTION_STYLE = "-fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: black;";
-    private static final String BOX_STYLE = "-fx-border-color: black; -fx-border-width: 1;";
-    private static final String OK_STYLE = "-fx-text-fill: #1B7F3B;";
-    private static final String BAD_STYLE = "-fx-text-fill: #B3261E;";
-    private static final String MONO_STYLE = "-fx-font-family: 'Consolas'; -fx-font-size: 13px;";
-
     private final CalculatorController controller;
     private final List<Material> materials = new ArrayList<>();
 
@@ -79,13 +67,13 @@ public class CalculatorView {
 
         Label materialList = new Label("No materials added.");
         materialList.setWrapText(true);
-        materialList.setStyle(MONO_STYLE);
+        materialList.getStyleClass().add("plm-mono");
 
         Button addMaterial = new Button("ADD MATERIAL");
-        addMaterial.setStyle(BUTTON_STYLE);
+        addMaterial.getStyleClass().add("plm-button");
 
         Button clearMaterials = new Button("CLEAR MATERIALS");
-        clearMaterials.setStyle(BUTTON_STYLE);
+        clearMaterials.getStyleClass().add("plm-button");
 
         HBox materialRow = new HBox(10, materialName, materialQuantity, materialPrice);
         HBox.setHgrow(materialName, javafx.scene.layout.Priority.ALWAYS);
@@ -95,8 +83,8 @@ public class CalculatorView {
 
         VBox materialBox = new VBox(10, materialRow, materialList,
                 new HBox(10, addMaterial, clearMaterials));
-        materialBox.setPadding(new Insets(12));
-        materialBox.setStyle(BOX_STYLE);
+        materialBox.setPadding(new Insets(14));
+        materialBox.getStyleClass().add("plm-inset");
 
         // --- other costs ---
         TextField labor = new TextField();
@@ -133,23 +121,23 @@ public class CalculatorView {
 
         Label results = new Label("");
         results.setWrapText(true);
-        results.setStyle(MONO_STYLE);
+        results.getStyleClass().add("plm-mono");
 
         VBox resultsBox = new VBox(results);
-        resultsBox.setPadding(new Insets(12));
+        resultsBox.setPadding(new Insets(14));
         resultsBox.setMinHeight(90);
-        resultsBox.setStyle(BOX_STYLE);
+        resultsBox.getStyleClass().add("plm-inset");
 
         Button calculate = new Button("CALCULATE");
         calculate.setPrefHeight(45);
-        calculate.setStyle(BUTTON_STYLE);
+        calculate.getStyleClass().add("plm-button");
 
         Button clear = new Button("CLEAR");
         clear.setPrefHeight(45);
-        clear.setStyle(BUTTON_STYLE);
+        clear.getStyleClass().add("plm-button");
 
         Button save = new Button("SAVE BUDGET & USE MATERIALS");
-        save.setStyle(BUTTON_STYLE);
+        save.getStyleClass().add("plm-button");
         save.setDisable(true);
         for (TextField input : List.of(cropName, labor, water, other, expectedYield, retailPrice, wholesalePrice)) {
             input.textProperty().addListener((obs, oldValue, newValue) -> save.setDisable(true));
@@ -159,10 +147,10 @@ public class CalculatorView {
             try {
                 var alerts = controller.saveDraft();
                 if (!alerts.isEmpty()) new javafx.scene.control.Alert(javafx.scene.control.Alert.AlertType.WARNING, String.join("\n",alerts)).show();
-                status.setStyle(OK_STYLE);
+                markStatus(status, true);
                 status.setText("Budget saved; listed materials deducted from stock. Repeated saves do not deduct twice.");
             } catch (IllegalArgumentException | IllegalStateException e) {
-                status.setStyle(BAD_STYLE);
+                markStatus(status, false);
                 status.setText(e.getMessage());
             }
         });
@@ -191,11 +179,11 @@ public class CalculatorView {
                 materialQuantity.clear();
                 materialPrice.clear();
 
-                status.setStyle(OK_STYLE);
+                markStatus(status, true);
                 status.setText("Added " + name.trim() + ".");
 
             } catch (IllegalArgumentException e) {
-                status.setStyle(BAD_STYLE);
+                markStatus(status, false);
                 status.setText(e.getMessage());
             }
         });
@@ -216,13 +204,13 @@ public class CalculatorView {
                     retail.isSelected());
 
             if (!result.success()) {
-                status.setStyle(BAD_STYLE);
+                markStatus(status, false);
                 status.setText(result.message());
                 results.setText("");
                 return;
             }
 
-            status.setStyle(OK_STYLE);
+            markStatus(status, true);
             status.setText("Calculated using the "
                     + (retail.isSelected() ? "retail" : "wholesale") + " price.");
             results.setText(format(result));
@@ -327,22 +315,28 @@ public class CalculatorView {
     }
 
     private static VBox panel(Node... children) {
-        VBox content = new VBox(15);
-        content.setPadding(new Insets(20));
+        VBox content = new VBox(14);
+        content.setPadding(new Insets(26));
+        content.getStyleClass().add("plm-card");
         content.getChildren().addAll(children);
         return content;
     }
 
     private static Label heading(String text) {
         Label label = new Label(text);
-        label.setStyle(TITLE_STYLE);
+        label.getStyleClass().add("plm-heading");
         return label;
     }
 
     private static Label caption(String text) {
         Label label = new Label(text);
-        label.setStyle(CAPTION_STYLE);
+        label.getStyleClass().add("plm-caption");
         return label;
+    }
+
+    private static void markStatus(Label status, boolean ok) {
+        status.getStyleClass().removeAll("plm-ok", "plm-bad");
+        status.getStyleClass().add(ok ? "plm-ok" : "plm-bad");
     }
 
     private static VBox fieldGroup(String captionText, Control control) {
