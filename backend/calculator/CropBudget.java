@@ -12,6 +12,14 @@ public class CropBudget {
 
     private final String id;
     private final String cropName;
+    private String cropId;
+
+    public String getCropId() { return cropId; }
+    public void bindToCrop(String id) {
+        if (id == null || id.isBlank()) throw new IllegalArgumentException("Crop ID is required.");
+        if (cropId != null && !cropId.equals(id)) throw new IllegalArgumentException("Budget belongs to a different crop.");
+        cropId = id;
+    }
 
     private final List<MaterialUsage> materials = new ArrayList<>();
 

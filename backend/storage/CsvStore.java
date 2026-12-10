@@ -26,7 +26,7 @@ public final class CsvStore {
     private static final String TRANSACTIONS =
             "id,itemId,itemName,type,quantity,unitPrice,netProfit,pricingStrategy,recordedAt,relatedCropName";
     private static final String BUDGETS =
-            "kind,id,cropName,quarter,laborCost,waterCost,otherCost,expectedYield,retailPrice,wholesalePrice,materialName,materialQuantity,materialUnit,materialUnitPrice";
+            "kind,id,cropName,quarter,laborCost,waterCost,otherCost,expectedYield,retailPrice,wholesalePrice,materialName,materialQuantity,materialUnit,materialUnitPrice,cropId";
     private final Path directory;
 
     public CsvStore(Path directory) {
@@ -35,6 +35,7 @@ public final class CsvStore {
         try {
             Files.createDirectories(directory);
             initialize("items.csv", ITEMS);
+            initialize("archived_items.csv", ITEMS);
             initialize("transactions.csv", TRANSACTIONS);
             initialize("budgets.csv", BUDGETS);
         } catch (IOException error) {
@@ -42,9 +43,13 @@ public final class CsvStore {
         }
     }
 
-    public List<InventoryItem> loadItems() {
+    public List<InventoryItem> loadItems() { return loadItemsFile("items.csv"); }
+
+    public List<InventoryItem> loadArchivedItems() { return loadItemsFile("archived_items.csv"); }
+
+    private List<InventoryItem> loadItemsFile(String file) {
         List<InventoryItem> items = new ArrayList<>();
-        for (List<String> row : read("items.csv", ITEMS, 7)) {
+        for (List<String> row : read(file, ITEMS, 7)) {
             items.add(new InventoryItem(row.get(0), row.get(2),
                     ItemType.valueOf(row.get(1)), Integer.parseInt(row.get(4)),
                     Integer.parseInt(row.get(5)), row.get(3), Double.parseDouble(row.get(6))));
@@ -67,13 +72,14 @@ public final class CsvStore {
     public List<CropBudget> loadBudgets() {
         Map<String, CropBudget> budgets = new LinkedHashMap<>();
         List<List<String>> materialRows = new ArrayList<>();
-        for (List<String> row : read("budgets.csv", BUDGETS, 14)) {
+        for (List<String> row : read("budgets.csv", BUDGETS, 15)) {
             if (row.get(0).equals("MATERIAL")) {
                 materialRows.add(row);
                 continue;
             }
             if (!row.get(0).equals("BUDGET")) throw new IllegalArgumentException("Unknown budget row type.");
             CropBudget budget = new CropBudget(row.get(1), row.get(2));
+            if (!row.get(14).isBlank()) budget.bindToCrop(row.get(14));
             if (!row.get(3).isEmpty()) budget.setQ(Quarter.valueOf(row.get(3)));
             budget.setLaborCost(Double.parseDouble(row.get(4)));
             budget.setWaterCost(Double.parseDouble(row.get(5)));
@@ -94,14 +100,18 @@ public final class CsvStore {
         return new ArrayList<>(budgets.values());
     }
 
-    public void saveItems(List<InventoryItem> items) {
+    public void saveItems(List<InventoryItem> items) { saveItemsFile("items.csv", items); }
+
+    public void saveArchivedItems(List<InventoryItem> items) { saveItemsFile("archived_items.csv", items); }
+
+    private void saveItemsFile(String file, List<InventoryItem> items) {
         List<List<String>> rows = new ArrayList<>();
         for (InventoryItem item : items) {
             rows.add(List.of(item.getId(), item.getType().name(), item.getName(),
                     item.getUnit(), Integer.toString(item.getStartingQuantity()),
                     Integer.toString(item.getCurrentQuantity()), Double.toString(item.getPrice())));
         }
-        write("items.csv", ITEMS, rows);
+        write(file, ITEMS, rows);
     }
 
     public void saveTransactions(List<StockTransaction> transactions) {
@@ -125,14 +135,24 @@ public final class CsvStore {
                     Double.toString(budget.getOtherCost()),
                     budget.getExpectedYield() == 0 ? "" : Double.toString(budget.getExpectedYield()),
                     Double.toString(budget.getRetailPrice()), Double.toString(budget.getWholesalePrice()),
-                    "", "", "", ""));
+                    "", "", "", "", budget.getCropId() == null ? "" : budget.getCropId()));
             for (CropBudget.MaterialUsage material : budget.getMaterials()) {
                 rows.add(List.of("MATERIAL", budget.getId(), "", "", "", "", "", "", "", "",
                         material.name(), Double.toString(material.quantity()), material.unit(),
-                        Double.toString(material.unitPrice())));
+                        Double.toString(material.unitPrice()), ""));
             }
         }
         write("budgets.csv", BUDGETS, rows);
+    }
+
+    public synchronized List<List<String>> loadTable(String file, String header, int columns) {
+        try { initialize(file, header); }
+        catch (IOException error) { throw new UncheckedIOException(error); }
+        return read(file, header, columns);
+    }
+
+    public synchronized void saveTable(String file, String header, List<List<String>> rows) {
+        write(file, header, rows);
     }
 
     private void initialize(String file, String header) throws IOException {
@@ -145,13 +165,16 @@ public final class CsvStore {
     private List<List<String>> read(String file, String header, int columns) {
         try {
             List<String> lines = Files.readAllLines(directory.resolve(file), StandardCharsets.UTF_8);
-            if (lines.isEmpty() || !lines.get(0).equals(header)) {
+            boolean legacyBudget = file.equals("budgets.csv") && !lines.isEmpty()
+                    && lines.get(0).equals(header.replace(",cropId", ""));
+            if (lines.isEmpty() || (!lines.get(0).equals(header) && !legacyBudget)) {
                 throw new IllegalArgumentException("Unexpected header in " + file);
             }
             List<List<String>> rows = new ArrayList<>();
             for (int index = 1; index < lines.size(); index++) {
                 if (lines.get(index).isBlank()) continue;
                 List<String> row = parse(lines.get(index));
+                if (legacyBudget && row.size() == columns - 1) row.add("");
                 if (row.size() != columns) throw new IllegalArgumentException(
                         "Wrong number of columns in " + file + " line " + (index + 1));
                 rows.add(row);
