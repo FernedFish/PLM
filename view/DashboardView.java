@@ -127,6 +127,12 @@ public class DashboardView {
 
         shell.sceneProperty().addListener((obs, oldScene, newScene) -> {
             if (newScene != null && !shown) {
+                String theme = DashboardView.class.getResource("/assets/plm-dark.css") == null
+                    ? new File("assets/plm-dark.css").toURI().toString()
+                    : DashboardView.class.getResource("/assets/plm-dark.css").toExternalForm();
+                if (!newScene.getStylesheets().contains(theme)) {
+                    newScene.getStylesheets().add(theme);
+                }
                 shown = true;
                 backgroundAnimations.forEach(Animation::play);
                 pendingEntrance.forEach(Animation::play);
@@ -415,6 +421,8 @@ public class DashboardView {
 
         // TITLE
         Label title = new Label("THE PEOPLE BEHIND PLM");
+        title.setMaxWidth(Double.MAX_VALUE);
+        title.setAlignment(Pos.CENTER);
 
         title.setStyle(
             "-fx-font-family: 'Segoe UI';" +
@@ -427,6 +435,8 @@ public class DashboardView {
         Label subtitle = new Label(
             "These are the people behind the project."
         );
+        subtitle.setMaxWidth(Double.MAX_VALUE);
+        subtitle.setAlignment(Pos.CENTER);
 
         subtitle.setStyle(
             "-fx-font-size: 14px;" +
@@ -438,6 +448,9 @@ public class DashboardView {
             "GUI -> RONZEL JUDIADAN    \n LOGIC/BACKEND -> IMAN LARENA \n   LOGIC/BACKEND -> GLAIZA RICO\n" +
             "LOGIC/BACKEND -> JOSH PABUALAN   \n LOGIC/BACKEND -> RAFAEL VICTORIANO"
         );
+        members.setMaxWidth(Double.MAX_VALUE);
+        members.setAlignment(Pos.CENTER);
+        members.setTextAlignment(javafx.scene.text.TextAlignment.CENTER);
 
         members.setStyle(
             "-fx-font-size: 13px;" +
@@ -463,14 +476,9 @@ public class DashboardView {
 
         closeButton.setOnAction(event -> popup.close());
 
-        HBox heading = new HBox(
-            18,
-            new VBox(8, title, subtitle, members),
-            closeButton
-        );
-
-        heading.setAlignment(Pos.CENTER_LEFT);
-        HBox.setHgrow(heading.getChildren().get(0), Priority.ALWAYS);
+        VBox heading = new VBox(12, title, subtitle, members, closeButton);
+        heading.setAlignment(Pos.CENTER);
+        heading.setMaxWidth(Double.MAX_VALUE);
 
         // PHOTO GRID
         TilePane photoGrid = new TilePane();
@@ -479,6 +487,8 @@ public class DashboardView {
         photoGrid.setVgap(18);
         photoGrid.setPrefColumns(3);
         photoGrid.setTileAlignment(Pos.CENTER);
+        photoGrid.setAlignment(Pos.TOP_CENTER);
+        photoGrid.setMaxWidth(Double.MAX_VALUE);
         photoGrid.setPadding(new Insets(8));
 
         // PHOTO FOLDER
@@ -580,6 +590,9 @@ public class DashboardView {
         ScrollPane galleryScroll = new ScrollPane(photoGrid);
 
         galleryScroll.setFitToWidth(true);
+        galleryScroll.viewportBoundsProperty().addListener((observable, oldBounds, newBounds) ->
+            photoGrid.setPrefWidth(newBounds.getWidth())
+        );
 
         galleryScroll.setHbarPolicy(
             ScrollPane.ScrollBarPolicy.NEVER
@@ -601,6 +614,7 @@ public class DashboardView {
         );
 
         content.setPadding(new Insets(30, 38, 30, 38));
+        content.setAlignment(Pos.TOP_CENTER);
         content.setStyle(BACKGROUND_STYLE);
 
         Scene scene = new Scene(content, 1200, 800);
@@ -915,10 +929,12 @@ public class DashboardView {
     ) {
 
         Label title = new Label(titleText);
-        title.setStyle("-fx-font-size: 22px; -fx-font-weight: bold;");
+        title.getStyleClass().add("plm-heading");
 
         VBox menu = new VBox(16, title);
         menu.setPadding(new Insets(20));
+        menu.getStyleClass().add("plm-card");
+        menu.setEffect(cardShadow());
 
         for (String action : actions) {
 
@@ -927,11 +943,7 @@ public class DashboardView {
             button.setMaxWidth(Double.MAX_VALUE);
             button.setPrefHeight(48);
 
-            button.setStyle(
-                "-fx-background-color: #21834B;" +
-                "-fx-text-fill: white;" +
-                "-fx-font-weight: bold;"
-            );
+            button.getStyleClass().add("plm-button");
 
             button.setOnAction(event ->
                 showPage(
@@ -964,6 +976,7 @@ public class DashboardView {
         Button back = new Button(backText);
 
         back.setPrefHeight(40);
+        back.getStyleClass().add("plm-back");
         back.setOnAction(event -> onBack.run());
 
         panel.getChildren().add(0, back);
@@ -973,7 +986,7 @@ public class DashboardView {
         scroll.setFitToWidth(true);
 
         scroll.setStyle(
-            "-fx-background: #EEF4EF;" +
+            "-fx-background: transparent;" +
             "-fx-background-color: transparent;"
         );
 
@@ -996,10 +1009,11 @@ public class DashboardView {
         StackPane pageCard = new StackPane(page);
 
         pageCard.setStyle(
-            "-fx-background-color: #EEF4EF;" +
+            "-fx-background-color: rgba(8, 15, 12, 0.58);" +
             "-fx-background-radius: 18;" +
-            "-fx-border-color: rgba(110, 190, 135, 0.35);" +
-            "-fx-border-radius: 18;"
+            "-fx-border-color: rgba(110, 190, 135, 0.25);" +
+            "-fx-border-radius: 18;" +
+            "-fx-border-width: 1;"
         );
 
         Rectangle clip = new Rectangle();
