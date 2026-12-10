@@ -20,6 +20,13 @@ public class Main extends Application{
         LoginView landingPage = new LoginView();
 
         Scene scene = new Scene(landingPage.getView());
+
+        // Shared theme for the dashboard and every connected screen.
+        java.io.File theme = new java.io.File("assets/plm-dark.css");
+        if (theme.exists()) {
+            scene.getStylesheets().add(theme.toURI().toString());
+        }
+
         stage.setMinWidth(1200);
         stage.setMinHeight(720);
         
