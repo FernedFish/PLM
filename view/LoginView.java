@@ -1,6 +1,5 @@
 
 package view;
-import backend.transaction.BuySellService;
 
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
@@ -24,15 +23,9 @@ import javafx.scene.shape.Rectangle;
 public class LoginView {
 
     private final StackPane root;
-    private final BuySellService service;
 
     public LoginView() {
-        this(new BuySellService());
-    }
 
-    public LoginView(BuySellService service) {
-        if (service == null) throw new IllegalArgumentException("Service is required.");
-        this.service = service;
         root = new StackPane();
 
         root.setStyle(
@@ -519,7 +512,7 @@ public class LoginView {
 
     private void openDashboard() {
 
-    DashboardView dashboard = new DashboardView(service);
+    DashboardView dashboard = new DashboardView();
 
     root.getScene().setRoot(dashboard.getView());
 }
