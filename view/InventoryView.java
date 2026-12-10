@@ -28,24 +28,6 @@ import java.util.List;
  */
 public class InventoryView {
 
-    private static final String BUTTON_STYLE =
-            "-fx-background-color: white;" +
-            "-fx-border-color: black;" +
-            "-fx-font-size: 15px;";
-
-    private static final String DANGER_BUTTON_STYLE =
-            "-fx-background-color: #B3261E;" +
-            "-fx-text-fill: white;" +
-            "-fx-font-size: 15px;" +
-            "-fx-background-radius: 4;";
-
-    private static final String TITLE_STYLE = "-fx-font-size: 22px;";
-    private static final String CAPTION_STYLE = "-fx-font-size: 12px; -fx-font-weight: bold;";
-    private static final String HINT_STYLE = "-fx-font-size: 11px; -fx-text-fill: #6B6B6B; -fx-font-style: italic;";
-    private static final String OK_STYLE = "-fx-text-fill: #1B7F3B;";
-    private static final String BAD_STYLE = "-fx-text-fill: #B3261E;";
-    private static final String BOX_STYLE = "-fx-border-color: black; -fx-border-width: 1;";
-
     private static final List<String> UNITS =
             List.of("kg", "sack", "crate", "ton", "piece", "bundle");
 
@@ -275,6 +257,7 @@ public class InventoryView {
                 "Archiving an item removes it from active inventory. "
                 + "Its history and budgets remain available in reports.");
         warning.setWrapText(true);
+        warning.getStyleClass().add("plm-hint");
 
         Label status = statusLabel();
 
@@ -303,8 +286,8 @@ public class InventoryView {
         });
 
         VBox confirmationArea = new VBox(12, warning, confirm);
-        confirmationArea.setPadding(new Insets(12));
-        confirmationArea.setStyle(BOX_STYLE);
+        confirmationArea.setPadding(new Insets(14));
+        confirmationArea.getStyleClass().add("plm-inset");
 
         return panel(
                 heading("DELETE"),
@@ -320,21 +303,22 @@ public class InventoryView {
     // ----- helpers -----
 
     private static VBox panel(Node... children) {
-        VBox content = new VBox(15);
-        content.setPadding(new Insets(20));
+        VBox content = new VBox(14);
+        content.setPadding(new Insets(26));
+        content.getStyleClass().add("plm-card");
         content.getChildren().addAll(children);
         return content;
     }
 
     private static Label heading(String text) {
         Label label = new Label(text);
-        label.setStyle(TITLE_STYLE);
+        label.getStyleClass().add("plm-heading");
         return label;
     }
 
     private static Label caption(String text) {
         Label label = new Label(text);
-        label.setStyle(CAPTION_STYLE);
+        label.getStyleClass().add("plm-caption");
         return label;
     }
 
@@ -345,16 +329,16 @@ public class InventoryView {
 
     private static VBox bordered(Node content) {
         VBox box = new VBox(content);
-        box.setPadding(new Insets(12));
+        box.setPadding(new Insets(14));
         box.setMinHeight(70);
-        box.setStyle(BOX_STYLE);
+        box.getStyleClass().add("plm-inset");
         return box;
     }
 
     private static Label hint(String text) {
         Label label = new Label(text);
-        label.setStyle(HINT_STYLE);
         label.setWrapText(true);
+        label.getStyleClass().add("plm-hint");
         return label;
     }
 
@@ -365,18 +349,19 @@ public class InventoryView {
     }
 
     private static void show(Label status, Result result) {
-        status.setStyle(result.success() ? OK_STYLE : BAD_STYLE);
+        status.getStyleClass().removeAll("plm-ok", "plm-bad");
+        status.getStyleClass().add(result.success() ? "plm-ok" : "plm-bad");
         status.setText(result.message());
     }
 
     private static void stylePrimary(Button button) {
-        button.setPrefHeight(45);
-        button.setStyle(BUTTON_STYLE);
+        button.setPrefHeight(46);
+        button.getStyleClass().add("plm-button");
     }
 
     private static void styleDanger(Button button) {
-        button.setPrefHeight(45);
-        button.setStyle(DANGER_BUTTON_STYLE);
+        button.setPrefHeight(46);
+        button.getStyleClass().addAll("plm-button", "plm-button-danger");
     }
 
     private ComboBox<String> unitBox() {
