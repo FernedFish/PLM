@@ -11,9 +11,11 @@ import controller.BuySellController.Result;
 import javafx.beans.property.ReadOnlyStringWrapper;
 import javafx.collections.FXCollections;
 import javafx.geometry.Insets;
+import javafx.scene.Node;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
+import javafx.scene.control.Control;
 import javafx.scene.control.Label;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
@@ -34,11 +36,6 @@ public class BuySellView {
 
     private static final DateTimeFormatter TIME_FORMAT =
             DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
-
-    private static final String BUTTON_STYLE =
-            "-fx-background-color: white;" +
-            "-fx-border-color: black;" +
-            "-fx-font-size: 15px;";
 
     private final BuySellController controller;
 
@@ -70,9 +67,6 @@ public class BuySellView {
 
         boolean isBuy = (type == TransactionType.BUY);
 
-        Label title = new Label(isBuy ? "BUY" : "SELL");
-        title.setStyle("-fx-font-size: 22px;");
-
         ComboBox<String> itemBox = new ComboBox<>();
         itemBox.setPromptText(isBuy ? "Select material" : "Select crop");
         itemBox.setMaxWidth(Double.MAX_VALUE);
@@ -93,6 +87,9 @@ public class BuySellView {
             public CropBudget fromString(String value) { return null; }
         });
         Label stockInfo = new Label("");
+        stockInfo.getStyleClass().add("plm-hint");
+        stockInfo.managedProperty().bind(stockInfo.textProperty().isNotEmpty());
+        stockInfo.visibleProperty().bind(stockInfo.textProperty().isNotEmpty());
 
         TextField quantityField = new TextField();
         quantityField.setPromptText("Quantity (whole number)");
@@ -118,7 +115,7 @@ public class BuySellView {
 
         Button submit = new Button(isBuy ? "CONFIRM BUY" : "CONFIRM SELL");
         submit.setPrefHeight(45);
-        submit.setStyle(BUTTON_STYLE);
+        submit.getStyleClass().add("plm-button");
 
         submit.setOnAction(event -> {
 
@@ -130,11 +127,8 @@ public class BuySellView {
                                   quantityField.getText(),
                                   priceField.getText(), budgetBox.getValue());
 
-            status.setStyle(
-                result.success()
-                    ? "-fx-text-fill: #1B7F3B;"
-                    : "-fx-text-fill: #B3261E;"
-            );
+            status.getStyleClass().removeAll("plm-ok", "plm-bad");
+            status.getStyleClass().add(result.success() ? "plm-ok" : "plm-bad");
             status.setText(result.message());
 
             if (result.success()) {
@@ -148,31 +142,28 @@ public class BuySellView {
             }
         });
 
-        VBox content = new VBox(15);
-        content.setPadding(new Insets(20));
+        VBox budgetGroup = fieldGroup("SAVED CROP BUDGET", budgetBox);
+        budgetGroup.visibleProperty().bind(budgetBox.visibleProperty());
+        budgetGroup.managedProperty().bind(budgetBox.managedProperty());
 
-        content.getChildren().addAll(
-            title,
-            itemBox,
+        return panel(
+            heading(isBuy ? "BUY" : "SELL"),
+            fieldGroup(isBuy ? "MATERIAL" : "CROP", itemBox),
             stockInfo,
-            budgetBox,
-            quantityField,
-            priceField,
+            budgetGroup,
+            fieldGroup("QUANTITY", quantityField),
+            fieldGroup(isBuy ? "BUYING PRICE PER UNIT" : "SELLING PRICE PER UNIT", priceField),
             submit,
             status
         );
-
-        return content;
     }
 
     // Transaction history table
     private VBox createHistoryPanel() {
 
-        Label title = new Label("TRANSACTION HISTORY");
-        title.setStyle("-fx-font-size: 22px;");
-
         TableView<StockTransaction> table = new TableView<>();
         table.setPlaceholder(new Label("No transactions yet."));
+        table.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
 
         table.getColumns().add(column("Date",
             t -> t.recordedAt().format(TIME_FORMAT), 150));
@@ -191,11 +182,35 @@ public class BuySellView {
 
         VBox.setVgrow(table, Priority.ALWAYS);
 
-        VBox content = new VBox(15);
-        content.setPadding(new Insets(20));
-        content.getChildren().addAll(title, table);
+        VBox content = panel(heading("TRANSACTION HISTORY"), table);
+        VBox.setVgrow(table, Priority.ALWAYS);
 
         return content;
+    }
+
+    // ----- layout helpers -----
+
+    private static VBox panel(Node... children) {
+        VBox content = new VBox(14);
+        content.setPadding(new Insets(26));
+        content.getStyleClass().add("plm-card");
+        content.getChildren().addAll(children);
+        return content;
+    }
+
+    private static Label heading(String text) {
+        Label label = new Label(text);
+        label.getStyleClass().add("plm-heading");
+        return label;
+    }
+
+    private static VBox fieldGroup(String captionText, Control control) {
+        Label caption = new Label(captionText);
+        caption.getStyleClass().add("plm-caption");
+
+        control.setMaxWidth(Double.MAX_VALUE);
+
+        return new VBox(6, caption, control);
     }
 
     // One text column of the history table
