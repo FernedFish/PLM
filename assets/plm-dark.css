@@ -1,0 +1,388 @@
+/*
+ * PLM - Planadong Magsasaka
+ * Shared theme for the connected screens (Inventory, Buy & Sell,
+ * Cost Calculator, Crop Trends). Mirrors the colors used by DashboardView
+ * and LoginView so every screen feels like the same application.
+ */
+
+/* =====================================================
+   Base
+   ===================================================== */
+
+.root {
+    -fx-font-family: 'Segoe UI';
+}
+
+.label {
+    -fx-text-fill: #DCE9DF;
+}
+
+/* =====================================================
+   Cards and text
+   ===================================================== */
+
+.plm-card {
+    -fx-background-color: rgba(20, 35, 27, 0.82);
+    -fx-background-radius: 18;
+    -fx-border-color: rgba(110, 190, 135, 0.25);
+    -fx-border-radius: 18;
+    -fx-border-width: 1;
+    -fx-padding: 26;
+}
+
+.plm-heading {
+    -fx-font-size: 26px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #F2F7F3;
+}
+
+.plm-caption {
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #75C990;
+    -fx-letter-spacing: 1px;
+}
+
+.plm-hint {
+    -fx-font-size: 12px;
+    -fx-text-fill: #8FA697;
+}
+
+.plm-mono {
+    -fx-font-family: 'Consolas';
+    -fx-font-size: 13px;
+    -fx-text-fill: #CFE6D6;
+}
+
+/* Inner panel (materials list, results, confirmation area) */
+.plm-inset {
+    -fx-background-color: rgba(8, 20, 13, 0.55);
+    -fx-background-radius: 12;
+    -fx-border-color: rgba(110, 190, 135, 0.25);
+    -fx-border-radius: 12;
+    -fx-border-width: 1;
+    -fx-padding: 14;
+}
+
+.plm-ok {
+    -fx-text-fill: #6FDD95;
+    -fx-font-weight: bold;
+}
+
+.plm-bad {
+    -fx-text-fill: #FF9B8F;
+    -fx-font-weight: bold;
+}
+
+/* =====================================================
+   Buttons
+   ===================================================== */
+
+.plm-button {
+    -fx-background-color: #21834B;
+    -fx-background-radius: 9;
+    -fx-text-fill: white;
+    -fx-font-size: 14px;
+    -fx-font-weight: bold;
+    -fx-padding: 10 20;
+    -fx-cursor: hand;
+}
+
+.plm-button:hover {
+    -fx-background-color: #2CA45D;
+}
+
+.plm-button:pressed {
+    -fx-background-color: #196338;
+}
+
+.plm-button:disabled {
+    -fx-opacity: 0.45;
+}
+
+.plm-button-danger {
+    -fx-background-color: #A8332B;
+}
+
+.plm-button-danger:hover {
+    -fx-background-color: #C44137;
+}
+
+/* "Back to ..." links */
+.plm-back {
+    -fx-background-color: transparent;
+    -fx-text-fill: #8FCFA3;
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+    -fx-padding: 6 0;
+    -fx-cursor: hand;
+}
+
+.plm-back:hover {
+    -fx-text-fill: white;
+    -fx-underline: true;
+}
+
+/* =====================================================
+   Inputs
+   ===================================================== */
+
+.text-field,
+.password-field,
+.text-area {
+    -fx-background-color: #16251D;
+    -fx-background-radius: 8;
+    -fx-border-color: #344D3C;
+    -fx-border-radius: 8;
+    -fx-border-width: 1;
+    -fx-text-fill: #F0F5F0;
+    -fx-prompt-text-fill: #7C9184;
+    -fx-highlight-fill: rgba(44, 164, 93, 0.45);
+    -fx-highlight-text-fill: white;
+    -fx-padding: 8 12;
+}
+
+.text-field:focused,
+.password-field:focused,
+.text-area:focused {
+    -fx-border-color: #4BBE76;
+}
+
+.combo-box,
+.date-picker {
+    -fx-background-color: #16251D;
+    -fx-background-radius: 8;
+    -fx-border-color: #344D3C;
+    -fx-border-radius: 8;
+    -fx-border-width: 1;
+    -fx-padding: 2 4;
+}
+
+.combo-box:focused,
+.date-picker:focused {
+    -fx-border-color: #4BBE76;
+}
+
+.combo-box > .list-cell {
+    -fx-background-color: transparent;
+    -fx-text-fill: #F0F5F0;
+    -fx-padding: 6 8;
+}
+
+.combo-box > .arrow-button {
+    -fx-background-color: transparent;
+}
+
+.combo-box > .arrow-button > .arrow,
+.date-picker > .arrow-button > .arrow {
+    -fx-background-color: #9FD9B2;
+}
+
+.combo-box-popup .list-view {
+    -fx-background-color: #14231B;
+    -fx-background-radius: 8;
+    -fx-border-color: #344D3C;
+    -fx-border-radius: 8;
+}
+
+.combo-box-popup .list-view .list-cell {
+    -fx-background-color: transparent;
+    -fx-text-fill: #E7F0E9;
+    -fx-padding: 7 12;
+}
+
+.combo-box-popup .list-view .list-cell:filled:hover,
+.combo-box-popup .list-view .list-cell:filled:selected {
+    -fx-background-color: #21834B;
+    -fx-text-fill: white;
+}
+
+.date-picker > .text-field {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+    -fx-padding: 6 8;
+}
+
+.date-picker-popup {
+    -fx-background-color: #14231B;
+    -fx-border-color: #344D3C;
+}
+
+.date-picker-popup > .month-year-pane {
+    -fx-background-color: #1B3226;
+}
+
+.date-picker-popup > * > .day-cell {
+    -fx-background: #14231B;
+    -fx-text-fill: #DCE9DF;
+}
+
+.date-picker-popup > * > .selected {
+    -fx-background: #21834B;
+}
+
+/* =====================================================
+   Check boxes and radio buttons
+   ===================================================== */
+
+.check-box,
+.radio-button {
+    -fx-text-fill: #DCE9DF;
+}
+
+.check-box > .box {
+    -fx-background-color: #16251D;
+    -fx-background-radius: 4;
+    -fx-border-color: #4A6B55;
+    -fx-border-radius: 4;
+}
+
+.check-box:selected > .box {
+    -fx-background-color: #21834B;
+    -fx-border-color: #4BBE76;
+}
+
+.radio-button > .radio {
+    -fx-background-color: #16251D;
+    -fx-border-color: #4A6B55;
+    -fx-border-radius: 1em;
+}
+
+.radio-button:selected > .radio {
+    -fx-border-color: #4BBE76;
+}
+
+.radio-button:selected > .radio > .dot {
+    -fx-background-color: #4BBE76;
+}
+
+/* =====================================================
+   Tables
+   ===================================================== */
+
+.table-view {
+    -fx-background-color: transparent;
+    -fx-control-inner-background: #14231B;
+    -fx-background-insets: 0;
+    -fx-padding: 0;
+    -fx-selection-bar: #21834B;
+    -fx-selection-bar-non-focused: #1B6B3D;
+    -fx-table-cell-border-color: rgba(110, 190, 135, 0.12);
+}
+
+.table-view .column-header-background {
+    -fx-background-color: #122019;
+    -fx-background-radius: 8 8 0 0;
+}
+
+.table-view .column-header,
+.table-view .filler {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent rgba(110, 190, 135, 0.25) transparent transparent;
+}
+
+.table-view .column-header .label {
+    -fx-text-fill: #75C990;
+    -fx-font-weight: bold;
+}
+
+.table-view .table-cell {
+    -fx-text-fill: #E7F0E9;
+    -fx-border-color: transparent;
+    -fx-padding: 6 10;
+}
+
+.table-row-cell {
+    -fx-background-color: #14231B;
+}
+
+.table-row-cell:odd {
+    -fx-background-color: #17281F;
+}
+
+.table-row-cell:selected {
+    -fx-background-color: #21834B;
+}
+
+.table-view .placeholder > .label {
+    -fx-text-fill: #8DA396;
+}
+
+/* =====================================================
+   Charts
+   ===================================================== */
+
+.chart {
+    -fx-background-color: transparent;
+    -fx-padding: 6;
+}
+
+.chart-plot-background {
+    -fx-background-color: rgba(0, 0, 0, 0.18);
+}
+
+.chart-title {
+    -fx-text-fill: #F0F5F0;
+    -fx-font-size: 14px;
+    -fx-font-weight: bold;
+}
+
+.axis {
+    -fx-tick-label-fill: #C9DCCF;
+}
+
+.axis-label {
+    -fx-text-fill: #C9DCCF;
+}
+
+.chart-horizontal-grid-lines {
+    -fx-stroke: rgba(110, 190, 135, 0.18);
+}
+
+.chart-vertical-grid-lines {
+    -fx-stroke: transparent;
+}
+
+.default-color0.chart-bar {
+    -fx-bar-fill: #2CA45D;
+}
+
+/* =====================================================
+   Scroll panes and scroll bars
+   ===================================================== */
+
+.scroll-pane {
+    -fx-background: transparent;
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+}
+
+.scroll-pane > .viewport {
+    -fx-background: transparent;
+    -fx-background-color: transparent;
+}
+
+.scroll-bar {
+    -fx-background-color: transparent;
+}
+
+.scroll-bar > .thumb {
+    -fx-background-color: rgba(110, 190, 135, 0.45);
+    -fx-background-radius: 8;
+}
+
+.scroll-bar > .thumb:hover {
+    -fx-background-color: rgba(110, 190, 135, 0.7);
+}
+
+.scroll-bar > .increment-button,
+.scroll-bar > .decrement-button {
+    -fx-background-color: transparent;
+    -fx-padding: 0;
+}
+
+.scroll-bar > .increment-button > .increment-arrow,
+.scroll-bar > .decrement-button > .decrement-arrow {
+    -fx-background-color: transparent;
+    -fx-padding: 0;
+}
