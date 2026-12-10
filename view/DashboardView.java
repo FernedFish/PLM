@@ -446,14 +446,14 @@ public class DashboardView {
         // TEAM MEMBERS
         Label members = new Label(
             "GUI -> RONZEL JUDIADAN    \n LOGIC/BACKEND -> IMAN LARENA \n   LOGIC/BACKEND -> GLAIZA RICO\n" +
-            "LOGIC/BACKEND -> JOSH PABUALAN   \n LOGIC/BACKEND -> RAFAEL VICTORIANO"
+            "LOGIC/BACKEND/GUI -> JOSHUA PABUALAN   \n LOGIC/BACKEND/GUI -> RAFAEL VICTORIANO"
         );
         members.setMaxWidth(Double.MAX_VALUE);
         members.setAlignment(Pos.CENTER);
         members.setTextAlignment(javafx.scene.text.TextAlignment.CENTER);
 
         members.setStyle(
-            "-fx-font-size: 13px;" +
+            "-fx-font-size: 16px;" +
             "-fx-font-weight: bold;" +
             "-fx-text-fill: #75C990;" +
             "-fx-text-alignment: center;"
@@ -510,11 +510,21 @@ public class DashboardView {
         // LOAD AND DISPLAY PHOTOS
         if (photos != null && photos.length > 0) {
 
+            List<String> memberNames = List.of(
+                "Glaiza Nicole Rico",
+                "Nelson John Immanuel Larena",
+                "Team Lead - Joshua Pabualan",
+                "Ronzel Judiadan",
+                "Rafael Victoriano"
+            );
+
             java.util.Arrays.sort(photos, (a, b) ->
                 a.getName().compareToIgnoreCase(b.getName())
             );
 
-            for (File photo : photos) {
+            for (int photoIndex = 0; photoIndex < photos.length; photoIndex++) {
+
+                File photo = photos[photoIndex];
 
                 Image image = new Image(
                     photo.toURI().toString(),
@@ -548,7 +558,25 @@ public class DashboardView {
 
                     imageFrame.setEffect(cardShadow());
 
-                    photoGrid.getChildren().add(imageFrame);
+                    Label memberName = new Label(
+                        photoIndex < memberNames.size()
+                            ? memberNames.get(photoIndex)
+                            : "PLM Team Member"
+                    );
+                    memberName.setWrapText(true);
+                    memberName.setMaxWidth(340);
+                    memberName.setAlignment(Pos.CENTER);
+                    memberName.setStyle(
+                        "-fx-font-size: 14px;" +
+                        "-fx-font-weight: bold;" +
+                        "-fx-text-fill: #75C990;" +
+                        "-fx-text-alignment: center;"
+                    );
+
+                    VBox photoCard = new VBox(10, imageFrame, memberName);
+                    photoCard.setAlignment(Pos.CENTER);
+                    photoCard.setPrefWidth(358);
+                    photoGrid.getChildren().add(photoCard);
                 }
             }
         }
