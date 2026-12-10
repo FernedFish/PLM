@@ -2,9 +2,6 @@ import javafx.application.Application;
 import javafx.scene.Scene;
 import javafx.stage.Stage;
 import view.LoginView;
-import backend.storage.CsvStore;
-import backend.transaction.BuySellService;
-import java.nio.file.Path;
 
 //import backend.inventory;
 //import backend.quarter.QuarterPeriod;
@@ -12,7 +9,6 @@ import java.nio.file.Path;
 //import view.LoginPreview;
 
 public class Main extends Application{
-    private BuySellService service;
 
     public static void main(String[] args) {
         launch(args);
@@ -20,8 +16,7 @@ public class Main extends Application{
     @Override
     public void start(Stage stage){
 
-        service = new BuySellService(new CsvStore(Path.of("data")));
-        LoginView landingPage = new LoginView(service);
+        LoginView landingPage = new LoginView();
 
         //temporary screen ratio
         Scene scene = new Scene(landingPage.getView());

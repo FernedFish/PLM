@@ -1,69 +1,51 @@
 package backend.inventory;
 
-import java.util.UUID;
+import java.time.LocalDate;
 
 public final class InventoryItem {
 
-    private final String id;
     private final String name;
     private final ItemType type;
-    private final String unit;
     private final int startingQuantity;
     private int currentQuantity;
     private double price;
+    private final String unit;
+    private final LocalDate receivedOn;
 
     public InventoryItem(
-            String id,
             String name,
             ItemType type,
             int startingQuantity,
-            int currentQuantity,
-            String unit,
             double price) {
 
-        checkItem(name, type, startingQuantity, unit, price);
+        this(name, type, startingQuantity, price, "kg", LocalDate.now());
+    }
 
-        if (id == null || id.isBlank() || currentQuantity < 0) {
-            throw new IllegalArgumentException("Item ID and nonnegative current quantity are required.");
-        }
-        this.id = id;
+    public InventoryItem(
+            String name,
+            ItemType type,
+            int startingQuantity,
+            double price,
+            String unit,
+            LocalDate receivedOn) {
+
+        checkItem(name, type, startingQuantity, price);
+
         this.name = name.trim();
         this.type = type;
-        this.unit = unit.trim();
         this.startingQuantity = startingQuantity;
-        this.currentQuantity = currentQuantity;
+        this.currentQuantity = startingQuantity;
         this.price = price;
-    }
-
-    public InventoryItem(String name, ItemType type, int startingQuantity,
-                         String unit, double price) {
-        this(UUID.randomUUID().toString(), name, type, startingQuantity,
-                startingQuantity, unit, price);
-    }
-
-    /** Keeps existing callers working with a count-based unit. */
-    public InventoryItem(
-            String name,
-            ItemType type,
-            int startingQuantity,
-            double price) {
-        this(name, type, startingQuantity, "piece", price);
+        this.unit = (unit == null || unit.isBlank()) ? "kg" : unit.trim();
+        this.receivedOn = receivedOn == null ? LocalDate.now() : receivedOn;
     }
 
     public String getName() {
         return name;
     }
 
-    public String getId() {
-        return id;
-    }
-
     public ItemType getType() {
         return type;
-    }
-
-    public String getUnit() {
-        return unit;
     }
 
     public int getStartingQuantity() {
@@ -76,6 +58,14 @@ public final class InventoryItem {
 
     public double getPrice() {
         return price;
+    }
+
+    public String getUnit() {
+        return unit;
+    }
+
+    public LocalDate getReceivedOn() {
+        return receivedOn;
     }
 
     public void addStock(int quantity) {
@@ -111,12 +101,7 @@ public final class InventoryItem {
     }
 
     // helper function in validating the components of the CROP
-    private static void checkItem(
-            String name,
-            ItemType type,
-            int startingQuantity,
-            String unit,
-            double price) {
+    private static void checkItem(String name, ItemType type, int startingQuantity, double price ) {
         
         if (name == null || name.isBlank()) {
             throw new IllegalArgumentException(
@@ -126,11 +111,6 @@ public final class InventoryItem {
         if (type == null) {
             throw new IllegalArgumentException(
                     "Item type is required.");
-        }
-
-        if (unit == null || unit.isBlank()) {
-            throw new IllegalArgumentException(
-                    "Item unit is required.");
         }
 
         if (startingQuantity < 0) {

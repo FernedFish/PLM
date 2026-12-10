@@ -20,6 +20,10 @@ public record CalculationResult(
 
         double breakEvenPrice,
 
+        double expectedYield,
+
+        double sellingPrice,
+
         double breakEvenYield
 
 ) {}
