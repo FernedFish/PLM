@@ -69,8 +69,8 @@ public final class CalculatorController {
             budget.setWaterCost(parseMoney(waterText, "Water cost"));
             budget.setOtherCost(parseMoney(otherText, "Other cost"));
             budget.setExpectedYield(parseYield(yieldText));
-            budget.setRetailPrice(parseMoney(retailText, "Retail price"));
-            budget.setWholesalePrice(parseMoney(wholesaleText, "Wholesale price"));
+            budget.setRetailPrice(parsePositiveNumber(retailText, "Retail price"));
+            budget.setWholesalePrice(parsePositiveNumber(wholesaleText, "Wholesale price"));
 
             ProfitStrategy strategy = useRetail
                     ? new RetailProfitStrategy()
@@ -109,24 +109,29 @@ public final class CalculatorController {
     }
 
     private static double parseYield(String text) {
+        return parsePositiveNumber(text, "Expected yield");
+    }
+
+    private static double parsePositiveNumber(String text, String label) {
         String clean = clean(text);
 
         if (clean.isEmpty()) {
-            throw new IllegalArgumentException("Expected yield is required.");
+            throw new IllegalArgumentException(label + " is required.");
         }
 
+        double value;
         try {
-            double value = Double.parseDouble(clean);
-
-            if (!Double.isFinite(value) || value <= 0) {
-                throw new NumberFormatException();
-            }
-
-            return value;
-
+            value = Double.parseDouble(clean);
         } catch (NumberFormatException e) {
-            throw new IllegalArgumentException("Expected yield must be greater than zero.");
+            throw new IllegalArgumentException(label + " must be a valid number.");
         }
+        if (!Double.isFinite(value)) {
+            throw new IllegalArgumentException(label + " must be a valid number.");
+        }
+        if (value <= 0) {
+            throw new IllegalArgumentException(label + " must be greater than zero.");
+        }
+        return value;
     }
 
     private static String clean(String text) {

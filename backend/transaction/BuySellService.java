@@ -116,6 +116,9 @@ public final class BuySellService {
     }
 
     public StockTransaction buySupply(String supplyName, int quantity, double unitPrice) {
+        if (!Double.isFinite(unitPrice) || unitPrice <= 0) {
+            throw new IllegalArgumentException("Buying price must be greater than zero.");
+        }
         return record(supplyName, ItemType.MATERIAL, TransactionType.BUY,
                 quantity, unitPrice, null);
     }
