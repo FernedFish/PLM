@@ -35,6 +35,10 @@ public final class CalculatorController {
         return service.getAllItems().stream().filter(i -> i.getType() == backend.inventory.ItemType.MATERIAL).toList();
     }
 
+    public List<CropBudget> savedBudgets() {
+        return service.getBudgets();
+    }
+
 
     /** One material line in the draft budget. */
     public record Material(String name, double quantity, double price) {}

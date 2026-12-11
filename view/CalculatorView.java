@@ -1,6 +1,7 @@
 package view;
 
 import backend.calculator.CalculationResult;
+import backend.calculator.CropBudget;
 import controller.CalculatorController;
 import controller.CalculatorController.Material;
 import controller.CalculatorController.Result;
@@ -18,7 +19,9 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * The COST CALCULATOR screen. Builds a crop budget, picks retail or wholesale,
@@ -27,6 +30,8 @@ import java.util.List;
  * The farmer previews a calculation here, then saves a crop budget.
  */
 public class CalculatorView {
+
+    private static final String NO_BUDGET = "No budget selected";
 
     private final CalculatorController controller;
     private final List<Material> materials = new ArrayList<>();
@@ -56,6 +61,27 @@ public class CalculatorView {
         if (selectedCrop != null && cropName.getItems().contains(selectedCrop)) {
             cropName.setValue(selectedCrop);
         }
+
+        ComboBox<String> savedBudgets = new ComboBox<>();
+        savedBudgets.setPromptText("Select saved crop budget");
+        savedBudgets.setMaxWidth(Double.MAX_VALUE);
+        Map<String, CropBudget> budgetByLabel = new LinkedHashMap<>();
+        Label savedDetails = new Label();
+        savedDetails.setWrapText(true);
+        savedDetails.getStyleClass().add("plm-mono");
+        savedDetails.setVisible(false);
+        savedDetails.setManaged(false);
+        savedBudgets.valueProperty().addListener((obs, oldValue, label) -> {
+            CropBudget budget = budgetByLabel.get(label);
+            boolean show = budget != null;
+            savedDetails.setText(show ? formatSavedBudget(budget) : "");
+            savedDetails.setVisible(show);
+            savedDetails.setManaged(show);
+        });
+        populateSavedBudgets(savedBudgets, budgetByLabel, controller.savedBudgets());
+        VBox savedBudgetBox = new VBox(10, fieldGroup("CHOOSE A SAVED BUDGET", savedBudgets), savedDetails);
+        savedBudgetBox.setPadding(new Insets(14));
+        savedBudgetBox.getStyleClass().add("plm-inset");
 
         // --- materials ---
         ComboBox<String> materialName = new ComboBox<>();
@@ -161,7 +187,8 @@ public class CalculatorView {
                 var alerts = controller.saveDraft();
                 if (!alerts.isEmpty()) new javafx.scene.control.Alert(javafx.scene.control.Alert.AlertType.WARNING, String.join("\n",alerts)).show();
                 markStatus(status, true);
-                status.setText("Crop budget saved. Any listed materials were deducted from stock once.");
+                status.setText("Crop budget saved. Select it above to view its details. Any listed materials were deducted from stock once.");
+                populateSavedBudgets(savedBudgets, budgetByLabel, controller.savedBudgets());
             } catch (IllegalArgumentException | IllegalStateException e) {
                 markStatus(status, false);
                 status.setText(e.getMessage());
@@ -252,6 +279,8 @@ public class CalculatorView {
 
         return panel(
                 heading("COST CALCULATOR"),
+                caption("SAVED CROP BUDGETS"),
+                savedBudgetBox,
                 hint(cropName.getItems().isEmpty()
                     ? "Add a crop in Inventory before creating its budget."
                     : "Choose a crop, preview the calculation, then save its budget."),
@@ -277,6 +306,43 @@ public class CalculatorView {
     }
 
     // ----- helpers -----
+
+    private static void populateSavedBudgets(ComboBox<String> choices,
+                                             Map<String, CropBudget> budgetByLabel,
+                                             List<CropBudget> budgets) {
+        budgetByLabel.clear();
+        Map<String, Integer> countByCrop = new LinkedHashMap<>();
+        for (CropBudget budget : budgets) {
+            int number = countByCrop.merge(budget.getCropName(), 1, Integer::sum);
+            budgetByLabel.put(budget.getCropName() + " — Budget " + number, budget);
+        }
+        choices.getItems().setAll(NO_BUDGET);
+        choices.getItems().addAll(budgetByLabel.keySet());
+        choices.setValue(NO_BUDGET);
+    }
+
+    private static String formatSavedBudget(CropBudget budget) {
+        StringBuilder details = new StringBuilder(String.format(
+                "Crop: %s%nExpected yield: %.2f%nRetail price per unit: ₱%.2f%nWholesale price per unit: ₱%.2f%n%nMaterials:%n",
+                budget.getCropName(), budget.getExpectedYield(),
+                budget.getRetailPrice(), budget.getWholesalePrice()));
+        if (budget.getMaterials().isEmpty()) {
+            details.append("None\n");
+        } else {
+            for (CropBudget.MaterialUsage material : budget.getMaterials()) {
+                details.append(String.format("%s: %.0f %s × ₱%.2f = ₱%.2f%n",
+                        material.name(), material.quantity(), material.unit(),
+                        material.unitPrice(), material.getTotalCost()));
+            }
+        }
+        double total = budget.getMaterialCost() + budget.getLaborCost()
+                + budget.getWaterCost() + budget.getOtherCost();
+        details.append(String.format(
+                "%nMaterial cost: ₱%.2f%nLabor: ₱%.2f%nWater: ₱%.2f%nOther: ₱%.2f%nTOTAL COST: ₱%.2f",
+                budget.getMaterialCost(), budget.getLaborCost(), budget.getWaterCost(),
+                budget.getOtherCost(), total));
+        return details.toString();
+    }
 
     private String describeMaterials() {
         if (materials.isEmpty()) {
