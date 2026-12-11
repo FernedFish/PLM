@@ -76,7 +76,7 @@ public class BuySellView {
         }
 
         ComboBox<CropBudget> budgetBox = new ComboBox<>();
-        budgetBox.setPromptText("Select saved crop budget");
+        budgetBox.setPromptText("Optional: select saved crop budget");
         budgetBox.setMaxWidth(Double.MAX_VALUE);
         budgetBox.setVisible(!isBuy);
         budgetBox.setManaged(!isBuy);
@@ -107,6 +107,7 @@ public class BuySellView {
             (observable, oldValue, newValue) -> {
                 refreshStockInfo(newValue, stockInfo, isBuy);
                 if (!isBuy) {
+                    budgetBox.getSelectionModel().clearSelection();
                     budgetBox.getItems().setAll(controller.budgets(newValue));
                     if (budgetBox.getItems().size() == 1) budgetBox.getSelectionModel().selectFirst();
                 }
@@ -142,15 +143,23 @@ public class BuySellView {
             }
         });
 
-        VBox budgetGroup = fieldGroup("SAVED CROP BUDGET", budgetBox);
+        VBox budgetGroup = fieldGroup("CROP BUDGET (OPTIONAL)", budgetBox);
         budgetGroup.visibleProperty().bind(budgetBox.visibleProperty());
         budgetGroup.managedProperty().bind(budgetBox.managedProperty());
+
+        Label budgetHint = new Label(
+            "You can record the first sale now and create its crop budget afterward in Cost Calculator. Profit is unavailable for sales without a budget.");
+        budgetHint.setWrapText(true);
+        budgetHint.getStyleClass().add("plm-hint");
+        budgetHint.setVisible(!isBuy);
+        budgetHint.setManaged(!isBuy);
 
         return panel(
             heading(isBuy ? "BUY" : "SELL"),
             fieldGroup(isBuy ? "MATERIAL" : "CROP", itemBox),
             stockInfo,
             budgetGroup,
+            budgetHint,
             fieldGroup("QUANTITY", quantityField),
             fieldGroup(isBuy ? "BUYING PRICE PER UNIT" : "SELLING PRICE PER UNIT", priceField),
             submit,
@@ -177,6 +186,10 @@ public class BuySellView {
             t -> String.format("₱%.2f", t.unitPrice()), 110));
         table.getColumns().add(column("Total",
             t -> String.format("₱%.2f", t.getTotalAmount()), 120));
+        table.getColumns().add(column("Estimated profit",
+            t -> t.type() != TransactionType.SELL ? "—"
+                : t.netProfit() == null ? "Unavailable"
+                : String.format("₱%.2f", t.netProfit()), 150));
 
         table.setItems(FXCollections.observableArrayList(controller.history()));
 

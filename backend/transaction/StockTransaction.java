@@ -11,7 +11,7 @@ public record StockTransaction(
     TransactionType type,
     int quantity,
     double unitPrice,
-    double netProfit,
+    Double netProfit,
     String pricingStrategyName,
     LocalDateTime recordedAt,
     String relatedCropName
@@ -42,7 +42,7 @@ public record StockTransaction(
     }
 
     public StockTransaction(String itemName, String itemId, TransactionType type,
-            int quantity, double unitPrice, double netProfit, String pricingStrategyName,
+            int quantity, double unitPrice, Double netProfit, String pricingStrategyName,
             LocalDateTime recordedAt, String relatedCropName) {
         this(UUID.randomUUID().toString(), itemName, itemId, type, quantity,
                 unitPrice, netProfit, pricingStrategyName, recordedAt, relatedCropName);

@@ -62,7 +62,7 @@ public final class CsvStore {
         for (List<String> row : read("transactions.csv", TRANSACTIONS, 10)) {
             transactions.add(new StockTransaction(row.get(0), row.get(2), row.get(1),
                     TransactionType.valueOf(row.get(3)), Integer.parseInt(row.get(4)),
-                    Double.parseDouble(row.get(5)), Double.parseDouble(row.get(6)),
+                    Double.parseDouble(row.get(5)), row.get(6).isBlank() ? null : Double.parseDouble(row.get(6)),
                     row.get(7), LocalDateTime.parse(row.get(8)),
                     row.get(9).isEmpty() ? null : row.get(9)));
         }
@@ -119,7 +119,8 @@ public final class CsvStore {
         for (StockTransaction transaction : transactions) {
             rows.add(List.of(transaction.id(), transaction.itemId(), transaction.itemName(),
                     transaction.type().name(), Integer.toString(transaction.quantity()),
-                    Double.toString(transaction.unitPrice()), Double.toString(transaction.netProfit()),
+                    Double.toString(transaction.unitPrice()),
+                    transaction.netProfit() == null ? "" : Double.toString(transaction.netProfit()),
                     transaction.pricingStrategyName(), transaction.recordedAt().toString(),
                     transaction.relatedCropName() == null ? "" : transaction.relatedCropName()));
         }

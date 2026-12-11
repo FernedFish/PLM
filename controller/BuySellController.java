@@ -111,6 +111,9 @@ public final class BuySellController {
                     "%s %d x %s at ₱%.2f each (₱%.2f total). Stock left: %d.",
                     verb, txn.quantity(), txn.itemName(),
                     txn.unitPrice(), txn.getTotalAmount(), left);
+            if (type == TransactionType.SELL && txn.netProfit() == null) {
+                message += " Profit estimate unavailable. Next, create a crop budget in Cost Calculator.";
+            }
 
             return new Result(true, message, List.copyOf(pendingAlerts));
 

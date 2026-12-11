@@ -9,8 +9,10 @@ import backend.transaction.TransactionType;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /** Builds crop sales data*/
 public final class CropTrend {
@@ -18,7 +20,7 @@ public final class CropTrend {
 
     public record CropPerformance(String cropId, String name, int available,
                                   int sold, double soldPercent, double revenue,
-                                  double estimatedProfit) {}
+                                  Double estimatedProfit) {}
 
     public record QuarterSales(QuarterPeriod period, String cropId, String cropName,
                                int sold, double revenue) {}
@@ -41,6 +43,7 @@ public final class CropTrend {
         Map<String, Integer> harvested = new HashMap<>();
         Map<String, Double> revenue = new HashMap<>();
         Map<String, Double> profit = new HashMap<>();
+        Set<String> cropsWithUnknownProfit = new HashSet<>();
         Map<QuarterKey, Integer> quarterlySold = new HashMap<>();
         Map<QuarterKey, Double> quarterlyRevenue = new HashMap<>();
 
@@ -53,7 +56,11 @@ public final class CropTrend {
             } else if (transaction.type() == TransactionType.SELL) {
                 sold.merge(id, transaction.quantity(), Integer::sum);
                 revenue.merge(id, transaction.getTotalAmount(), Double::sum);
-                profit.merge(id, transaction.netProfit(), Double::sum);
+                if (transaction.netProfit() != null) {
+                    profit.merge(id, transaction.netProfit(), Double::sum);
+                } else {
+                    cropsWithUnknownProfit.add(id);
+                }
 
                 QuarterKey key = new QuarterKey(
                         QuarterPeriod.from(transaction.recordedAt().toLocalDate()), id);
@@ -68,7 +75,8 @@ public final class CropTrend {
             crops.add(new CropPerformance(item.getId(), item.getName(), available, soldUnits,
                     available == 0 ? 0 : 100.0 * soldUnits / available,
                     revenue.getOrDefault(item.getId(), 0.0),
-                    profit.getOrDefault(item.getId(), 0.0)));
+                    cropsWithUnknownProfit.contains(item.getId())
+                            ? null : profit.getOrDefault(item.getId(), 0.0)));
         }
         crops.sort(Comparator.comparingDouble(CropPerformance::soldPercent).reversed()
                 .thenComparing(CropPerformance::name));

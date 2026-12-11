@@ -121,19 +121,26 @@ public final class BuySellService {
     }
 
     public StockTransaction sellCrop(String cropName, int quantity, double unitPrice) {
+        String cropId = getInventoryItem(cropName, ItemType.CROP).getId();
         List<CropBudget> matching = budgets.values().stream()
-                .filter(budget -> getInventoryItem(cropName, ItemType.CROP).getId().equals(budget.getCropId()))
+                .filter(budget -> cropId.equals(budget.getCropId()))
                 .toList();
-        if (matching.size() != 1) {
-            throw new IllegalStateException("Save exactly one crop budget or select one for this sale.");
-        }
-        return sellCrop(cropName, quantity, unitPrice, matching.get(0));
+        return sellCrop(cropName, quantity, unitPrice,
+                matching.size() == 1 ? matching.get(0) : null);
     }
 
     public StockTransaction sellCrop(String cropName, int quantity, double unitPrice,
                                      CropBudget budget) {
-        if (budget == null || !getInventoryItem(cropName, ItemType.CROP).getId().equals(budget.getCropId())) {
-            throw new IllegalArgumentException("A budget for this crop is required.");
+        if (!Double.isFinite(unitPrice) || unitPrice <= 0) {
+            throw new IllegalArgumentException("Selling price must be greater than zero.");
+        }
+        InventoryItem crop = getInventoryItem(cropName, ItemType.CROP);
+        if (budget == null) {
+            return record(cropName, ItemType.CROP, TransactionType.SELL,
+                    quantity, unitPrice, null, null, "UNBUDGETED");
+        }
+        if (!crop.getId().equals(budget.getCropId())) {
+            throw new IllegalArgumentException("Select a budget for this crop.");
         }
         if (!budgets.containsKey(budget.getId())) {
             throw new IllegalStateException("Save the crop budget before recording a sale.");
@@ -141,10 +148,6 @@ public final class BuySellService {
         if (budget.getExpectedYield() <= 0) {
             throw new IllegalStateException("Expected yield must be greater than zero.");
         }
-        if (!Double.isFinite(unitPrice) || unitPrice <= 0) {
-            throw new IllegalArgumentException("Selling price must be greater than zero.");
-        }
-        getInventoryItem(cropName, ItemType.CROP);
         double unitCost = new CostCalculator(new RetailProfitStrategy())
                 .getBreakEvenPrice(budget);
         double estimatedProfit = quantity * (unitPrice - unitCost);
@@ -273,7 +276,7 @@ public final class BuySellService {
 
     private StockTransaction record(String itemName, ItemType requiredItemType,
                                     TransactionType type, int quantity, double unitPrice,
-                                    String relatedCropName, double profit, String strategyName) {
+                                    String relatedCropName, Double profit, String strategyName) {
         InventoryItem item = getInventoryItem(itemName, requiredItemType);
         if (!Double.isFinite(unitPrice) || unitPrice < 0) {
             throw new IllegalArgumentException("Unit price must be a nonnegative number.");
