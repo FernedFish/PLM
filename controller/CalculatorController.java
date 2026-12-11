@@ -51,6 +51,9 @@ public final class CalculatorController {
         draft = null;
         try {
             CropBudget budget = new CropBudget(cropName);
+            // A budget can only be saved for an existing crop. Check this before
+            // showing a successful calculation that cannot be saved.
+            service.getInventoryItem(budget.getCropName(), backend.inventory.ItemType.CROP);
 
             for (Material material : materials) {
                 var item = service.getInventoryItem(material.name(), backend.inventory.ItemType.MATERIAL);

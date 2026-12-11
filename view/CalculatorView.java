@@ -47,7 +47,7 @@ public class CalculatorView {
     private VBox build() {
 
         TextField cropName = new TextField();
-        cropName.setPromptText("e.g. Tomato");
+        cropName.setPromptText("Name of a crop already in Inventory");
 
         // --- materials ---
         javafx.scene.control.ComboBox<String> materialName = new javafx.scene.control.ComboBox<>();
@@ -65,12 +65,16 @@ public class CalculatorView {
                     .findFirst().map(i -> Double.toString(i.getPrice())).orElse(""));
         });
 
-        Label materialList = new Label("No materials added.");
+        String emptyMaterialsMessage = materialName.getItems().isEmpty()
+                ? "No materials in Inventory. Add materials there before using them in a budget."
+                : "No materials added.";
+        Label materialList = new Label(emptyMaterialsMessage);
         materialList.setWrapText(true);
         materialList.getStyleClass().add("plm-mono");
 
         Button addMaterial = new Button("ADD MATERIAL");
         addMaterial.getStyleClass().add("plm-button");
+        addMaterial.setDisable(materialName.getItems().isEmpty());
 
         Button clearMaterials = new Button("CLEAR MATERIALS");
         clearMaterials.getStyleClass().add("plm-button");
@@ -191,7 +195,7 @@ public class CalculatorView {
         clearMaterials.setOnAction(event -> {
             save.setDisable(true);
             materials.clear();
-            materialList.setText("No materials added.");
+            materialList.setText(emptyMaterialsMessage);
         });
 
         calculate.setOnAction(event -> {
@@ -231,7 +235,7 @@ public class CalculatorView {
             wholesalePrice.clear();
 
             materials.clear();
-            materialList.setText("No materials added.");
+            materialList.setText(emptyMaterialsMessage);
             results.setText("");
             status.setText("");
             retail.setSelected(true);

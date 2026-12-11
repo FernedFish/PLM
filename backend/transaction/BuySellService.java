@@ -75,6 +75,12 @@ public final class BuySellService {
     }
 
     public void addMaterial(String materialName, int startingQuantity, String unit, double unitCost) {
+        if (startingQuantity <= 0) {
+            throw new IllegalArgumentException("Material quantity must be greater than zero.");
+        }
+        if (!Double.isFinite(unitCost) || unitCost <= 0) {
+            throw new IllegalArgumentException("Material price must be greater than zero.");
+        }
         addInventoryItem(materialName, ItemType.MATERIAL, startingQuantity, unit, unitCost);
     }
 
