@@ -17,7 +17,9 @@ import javafx.scene.layout.VBox;
 
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * The INVENTORY screens: ADD CROP, ADD MATERIAL, EDIT / UPDATE and DELETE.
@@ -67,11 +69,15 @@ public class InventoryView {
 
     private VBox createHarvestPanel() {
         ComboBox<String> crop = new ComboBox<>();
-        crop.getItems().setAll(controller.crops().stream().map(ItemRow::name).toList());
+        Map<String, String> cropNamesByLabel = new LinkedHashMap<>();
+        for (ItemRow item : controller.crops()) {
+            cropNamesByLabel.put(item.name() + " (" + item.unit() + ")", item.name());
+        }
+        crop.getItems().setAll(cropNamesByLabel.keySet());
         crop.setPromptText("Select crop");
         TextField quantity = new TextField(); quantity.setPromptText("Whole units harvested");
         Label status = statusLabel(); Button save = new Button("RECORD HARVEST"); stylePrimary(save);
-        save.setOnAction(event -> { Result result = controller.harvest(crop.getValue(),quantity.getText()); show(status,result); if (result.success()) quantity.clear(); });
+        save.setOnAction(event -> { Result result = controller.harvest(cropNamesByLabel.get(crop.getValue()),quantity.getText()); show(status,result); if (result.success()) quantity.clear(); });
         return panel(heading("RECORD HARVEST"), fieldGroup("CROP",crop), fieldGroup("QUANTITY IN THE CROP'S INVENTORY UNIT",quantity),save,status);
     }
 

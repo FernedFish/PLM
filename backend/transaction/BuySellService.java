@@ -71,6 +71,12 @@ public final class BuySellService {
     }
 
     public void addCrop(String cropName, int startingQuantity, String unit, double price) {
+        if (startingQuantity <= 0) {
+            throw new IllegalArgumentException("Crop quantity must be greater than zero.");
+        }
+        if (!Double.isFinite(price) || price <= 0) {
+            throw new IllegalArgumentException("Crop price must be greater than zero.");
+        }
         addInventoryItem(cropName, ItemType.CROP, startingQuantity, unit, price);
     }
 
