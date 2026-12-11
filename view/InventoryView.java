@@ -22,7 +22,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * The INVENTORY screens: ADD CROP, ADD MATERIAL, EDIT / UPDATE and DELETE.
+ * The INVENTORY screens: ADD CROP, ADD MATERIAL, EDIT / UPDATE PRICE and DELETE.
  *
  * Same shape as BuySellView: builds JavaFX nodes, reacts to clicks, and lets
  * InventoryController do the real work. The field captions match the original
@@ -56,7 +56,7 @@ public class InventoryView {
             case "ADD MATERIAL":
                 return createAddMaterialPanel();
 
-            case "EDIT / UPDATE":
+            case "EDIT / UPDATE PRICE":
                 return createEditPanel();
 
             case "DELETE":
@@ -199,7 +199,7 @@ public class InventoryView {
         );
     }
 
-    // ----- EDIT / UPDATE -----
+    // ----- EDIT / UPDATE PRICE -----
 
     private VBox createEditPanel() {
 
@@ -238,7 +238,7 @@ public class InventoryView {
         });
 
         return panel(
-                heading("EDIT / UPDATE"),
+                heading("EDIT / UPDATE PRICE"),
                 fieldGroup("SELECT ITEM", itemBox),
                 caption("ITEM INFORMATION"),
                 bordered(info),

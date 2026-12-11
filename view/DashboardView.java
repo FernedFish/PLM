@@ -704,7 +704,7 @@ public class DashboardView {
         Button inventoryButton = createMenuButton(
             "INVENTORY",
             () -> createFeatureSection("INVENTORY",
-                    List.of("ADD CROP", "ADD MATERIAL", "RECORD HARVEST", "USE MATERIAL", "EDIT / UPDATE", "DELETE"),
+                    List.of("ADD CROP", "ADD MATERIAL", "RECORD HARVEST", "USE MATERIAL", "EDIT / UPDATE PRICE", "DELETE"),
                     action -> new InventoryView(AppContext.get().inventory()).createPanel(action)),
             220
         );
