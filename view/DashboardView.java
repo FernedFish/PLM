@@ -7,11 +7,9 @@ import javafx.animation.FadeTransition;
 import javafx.animation.ParallelTransition;
 import javafx.animation.ScaleTransition;
 import javafx.animation.TranslateTransition;
-import javafx.animation.Interpolator;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.CacheHint;
-import javafx.application.Platform;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
@@ -1015,7 +1013,7 @@ public class DashboardView {
         fullTrend.getStyleClass().add("plm-button");
         HBox action = new HBox(fullTrend);
         action.setAlignment(Pos.CENTER_RIGHT);
-        fullTrend.setOnAction(event -> showTrendSlide());
+        fullTrend.setOnAction(event -> showFullTrend());
 
         VBox card = new VBox(12, title, chartTitle, chart, table, action);
         card.setPadding(new Insets(18));
@@ -1041,10 +1039,7 @@ public class DashboardView {
         record.getStyleClass().add("plm-button");
         record.setOnAction(event -> showMarketPrices());
 
-        Button fullList = new Button("VIEW FULL MARKET LIST →");
-        fullList.getStyleClass().add("plm-button");
-        fullList.setOnAction(event -> showMarketPrices());
-        HBox footer = new HBox(12, record, fullList);
+        HBox footer = new HBox(record);
         footer.setAlignment(Pos.CENTER_RIGHT);
 
         VBox card = new VBox(14, title, table, footer);
@@ -1062,35 +1057,17 @@ public class DashboardView {
         return column;
     }
 
-    private void showTrendSlide() {
+    private void showFullTrend() {
         VBox trend = new TrendView(AppContext.get().trends()).createPanel("VIEW TREND");
         Parent page = createFeaturePage(trend,
             () -> showPage(createTrendDashboard()), "← BACK TO OVERVIEW");
-        showSlideInPage(page);
+        showPage(page);
     }
 
     private void showMarketPrices() {
         VBox market = new MarketPriceView(AppContext.get().market()).createPanel();
         showPage(createFeaturePage(market,
             () -> showPage(createTrendDashboard()), "← BACK TO OVERVIEW"));
-    }
-
-    private void showSlideInPage(Parent page) {
-        StackPane pageCard = pageCard(page);
-        root.setCenter(pageCard);
-        BorderPane.setMargin(pageCard, new Insets(25, 0, 0, 0));
-        Platform.runLater(() -> {
-            root.applyCss();
-            root.layout();
-            double startX = Math.max(pageCard.getWidth(), root.getWidth());
-            pageCard.setTranslateX(startX);
-            TranslateTransition slide = new TranslateTransition(
-                Duration.millis(420), pageCard);
-            slide.setFromX(startX);
-            slide.setToX(0);
-            slide.setInterpolator(Interpolator.EASE_OUT);
-            slide.play();
-        });
     }
 
     private Parent createFeatureSection(
