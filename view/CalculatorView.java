@@ -8,6 +8,7 @@ import controller.CalculatorController.Result;
 import javafx.geometry.Insets;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
+import javafx.scene.control.ComboBox;
 import javafx.scene.control.Control;
 import javafx.scene.control.Label;
 import javafx.scene.control.RadioButton;
@@ -23,8 +24,7 @@ import java.util.List;
  * The COST CALCULATOR screen. Builds a crop budget, picks retail or wholesale,
  * and shows the results from CalculatorController.
  *
- * The ADD MATERIAL / CALCULATE / CLEAR menu entries all open this same form,
- * because the three steps happen on one screen.
+ * The farmer previews a calculation here, then saves a crop budget.
  */
 public class CalculatorView {
 
@@ -40,17 +40,25 @@ public class CalculatorView {
     }
 
     public VBox createPanel(String action) {
-        controller.clearDraft();
-        return build();
+        return createPanel(action, null);
     }
 
-    private VBox build() {
+    public VBox createPanel(String action, String selectedCrop) {
+        controller.clearDraft();
+        return build(selectedCrop);
+    }
 
-        TextField cropName = new TextField();
-        cropName.setPromptText("Name of a crop already in Inventory");
+    private VBox build(String selectedCrop) {
+
+        ComboBox<String> cropName = new ComboBox<>();
+        cropName.getItems().setAll(controller.crops().stream().map(i -> i.getName()).toList());
+        cropName.setPromptText("Select a crop from Inventory");
+        if (selectedCrop != null && cropName.getItems().contains(selectedCrop)) {
+            cropName.setValue(selectedCrop);
+        }
 
         // --- materials ---
-        javafx.scene.control.ComboBox<String> materialName = new javafx.scene.control.ComboBox<>();
+        ComboBox<String> materialName = new ComboBox<>();
         materialName.getItems().setAll(controller.materials().stream().map(i -> i.getName()).toList());
         materialName.setPromptText("Select inventory material");
 
@@ -140,10 +148,11 @@ public class CalculatorView {
         clear.setPrefHeight(45);
         clear.getStyleClass().add("plm-button");
 
-        Button save = new Button("SAVE BUDGET & USE MATERIALS");
+        Button save = new Button("SAVE CROP BUDGET");
         save.getStyleClass().add("plm-button");
         save.setDisable(true);
-        for (TextField input : List.of(cropName, labor, water, other, expectedYield, retailPrice, wholesalePrice)) {
+        cropName.valueProperty().addListener((obs, oldValue, newValue) -> save.setDisable(true));
+        for (TextField input : List.of(labor, water, other, expectedYield, retailPrice, wholesalePrice)) {
             input.textProperty().addListener((obs, oldValue, newValue) -> save.setDisable(true));
         }
         priceMode.selectedToggleProperty().addListener((obs, oldValue, newValue) -> save.setDisable(true));
@@ -152,7 +161,7 @@ public class CalculatorView {
                 var alerts = controller.saveDraft();
                 if (!alerts.isEmpty()) new javafx.scene.control.Alert(javafx.scene.control.Alert.AlertType.WARNING, String.join("\n",alerts)).show();
                 markStatus(status, true);
-                status.setText("Budget saved; listed materials deducted from stock. Repeated saves do not deduct twice.");
+                status.setText("Crop budget saved. Any listed materials were deducted from stock once.");
             } catch (IllegalArgumentException | IllegalStateException e) {
                 markStatus(status, false);
                 status.setText(e.getMessage());
@@ -201,7 +210,7 @@ public class CalculatorView {
         calculate.setOnAction(event -> {
             save.setDisable(true);
             Result result = controller.calculate(
-                    cropName.getText(), materials,
+                    cropName.getValue(), materials,
                     labor.getText(), water.getText(), other.getText(),
                     expectedYield.getText(),
                     retailPrice.getText(), wholesalePrice.getText(),
@@ -223,7 +232,7 @@ public class CalculatorView {
 
         clear.setOnAction(event -> {
             controller.clearDraft();
-            cropName.clear();
+            cropName.getSelectionModel().clearSelection();
             materialName.getSelectionModel().clearSelection();
             materialQuantity.clear();
             materialPrice.clear();
@@ -243,7 +252,10 @@ public class CalculatorView {
 
         return panel(
                 heading("COST CALCULATOR"),
-                fieldGroup("CROP NAME", cropName),
+                hint(cropName.getItems().isEmpty()
+                    ? "Add a crop in Inventory before creating its budget."
+                    : "Choose a crop, preview the calculation, then save its budget."),
+                fieldGroup("CROP", cropName),
                 caption("MATERIALS — stock is deducted when you save this budget"),
                 materialBox,
                 caption("OTHER COSTS"),
@@ -257,6 +269,7 @@ public class CalculatorView {
                 caption("WHICH PRICE TO USE"),
                 priceModeBox,
                 new HBox(12, calculate, save, clear),
+                hint("Saving deducts the materials listed above once. You can save a budget without materials."),
                 status,
                 caption("RESULTS"),
                 resultsBox
@@ -335,6 +348,13 @@ public class CalculatorView {
     private static Label caption(String text) {
         Label label = new Label(text);
         label.getStyleClass().add("plm-caption");
+        return label;
+    }
+
+    private static Label hint(String text) {
+        Label label = new Label(text);
+        label.setWrapText(true);
+        label.getStyleClass().add("plm-hint");
         return label;
     }
 

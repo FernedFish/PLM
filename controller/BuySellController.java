@@ -25,7 +25,7 @@ public final class BuySellController {
     public record ItemRow(String name, ItemType type, int quantity, double price) {}
 
     /** What the screen shows after the user presses BUY or SELL. */
-    public record Result(boolean success, String message, List<String> alerts) {}
+    public record Result(boolean success, String message, List<String> alerts, boolean needsBudget) {}
 
     private final BuySellService service;
     private final List<String> pendingAlerts = new ArrayList<>();
@@ -115,11 +115,12 @@ public final class BuySellController {
                 message += " Profit estimate unavailable. Next, create a crop budget in Cost Calculator.";
             }
 
-            return new Result(true, message, List.copyOf(pendingAlerts));
+            return new Result(true, message, List.copyOf(pendingAlerts),
+                    type == TransactionType.SELL && txn.netProfit() == null);
 
         } catch (IllegalArgumentException | IllegalStateException e) {
             // The backend already writes readable messages, e.g. "Not enough Rice in stock."
-            return new Result(false, e.getMessage(), List.of());
+            return new Result(false, e.getMessage(), List.of(), false);
         }
     }
 

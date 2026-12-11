@@ -28,6 +28,9 @@ public final class CalculatorController {
                 .filter(i -> i.getCurrentQuantity() <= 10).map(i -> i.getName() + " is running low: " + i.getCurrentQuantity() + " " + i.getUnit() + " left.").distinct().toList();
     }
     public void clearDraft() { draft = null; }
+    public List<backend.inventory.InventoryItem> crops() {
+        return service.getAllItems().stream().filter(i -> i.getType() == backend.inventory.ItemType.CROP).toList();
+    }
     public List<backend.inventory.InventoryItem> materials() {
         return service.getAllItems().stream().filter(i -> i.getType() == backend.inventory.ItemType.MATERIAL).toList();
     }

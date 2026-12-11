@@ -711,9 +711,7 @@ public class DashboardView {
 
         Button buySellButton = createMenuButton(
             "BUY & SELL",
-            () -> createFeatureSection("BUY & SELL",
-                    List.of("BUY", "SELL", "TRANSACTION HISTORY"),
-                    action -> new BuySellView(AppContext.get().buySell()).createPanel(action)),
+            this::createBuySellSection,
             290
         );
 
@@ -1082,6 +1080,21 @@ public class DashboardView {
         VBox market = new MarketPriceView(AppContext.get().market()).createPanel();
         showPage(createFeaturePage(market,
             () -> showPage(createTrendDashboard()), "← BACK TO OVERVIEW"));
+    }
+
+    private Parent createBuySellSection() {
+        return createFeatureSection("BUY & SELL",
+            List.of("BUY", "SELL", "TRANSACTION HISTORY"),
+            action -> new BuySellView(AppContext.get().buySell(),
+                this::showCalculatorForCrop).createPanel(action));
+    }
+
+    private void showCalculatorForCrop(String cropName) {
+        setActiveMenuButton(null);
+        VBox calculator = new CalculatorView(AppContext.get().calculator())
+            .createPanel("CALCULATE", cropName);
+        showPage(createFeaturePage(calculator,
+            () -> showPage(createBuySellSection()), "← BACK TO BUY & SELL"));
     }
 
     private Parent createFeatureSection(

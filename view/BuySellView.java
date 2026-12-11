@@ -24,6 +24,7 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 
 import java.time.format.DateTimeFormatter;
+import java.util.function.Consumer;
 import java.util.function.Function;
 
 /**
@@ -38,9 +39,15 @@ public class BuySellView {
             DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
 
     private final BuySellController controller;
+    private final Consumer<String> createBudget;
 
     public BuySellView(BuySellController controller) {
+        this(controller, null);
+    }
+
+    public BuySellView(BuySellController controller, Consumer<String> createBudget) {
         this.controller = controller;
+        this.createBudget = createBudget;
     }
 
     /** Returns the screen for one action of the BUY & SELL section. */
@@ -101,6 +108,10 @@ public class BuySellView {
 
         Label status = new Label("");
         status.setWrapText(true);
+        Button createBudgetButton = new Button("CREATE CROP BUDGET");
+        createBudgetButton.getStyleClass().add("plm-button");
+        createBudgetButton.setVisible(false);
+        createBudgetButton.setManaged(false);
 
         // Show the current stock whenever a product is picked
         itemBox.valueProperty().addListener(
@@ -131,6 +142,16 @@ public class BuySellView {
             status.getStyleClass().removeAll("plm-ok", "plm-bad");
             status.getStyleClass().add(result.success() ? "plm-ok" : "plm-bad");
             status.setText(result.message());
+
+            if (result.success() && result.needsBudget() && createBudget != null) {
+                String soldCrop = itemBox.getValue();
+                createBudgetButton.setOnAction(e -> createBudget.accept(soldCrop));
+                createBudgetButton.setVisible(true);
+                createBudgetButton.setManaged(true);
+            } else if (result.success()) {
+                createBudgetButton.setVisible(false);
+                createBudgetButton.setManaged(false);
+            }
 
             if (result.success()) {
                 quantityField.clear();
@@ -163,7 +184,8 @@ public class BuySellView {
             fieldGroup("QUANTITY", quantityField),
             fieldGroup(isBuy ? "BUYING PRICE PER UNIT" : "SELLING PRICE PER UNIT", priceField),
             submit,
-            status
+            status,
+            createBudgetButton
         );
     }
 
