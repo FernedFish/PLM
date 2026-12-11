@@ -1,6 +1,7 @@
 
 package view;
 
+import java.io.File;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Parent;
@@ -11,6 +12,8 @@ import javafx.scene.control.Label;
 import javafx.scene.control.PasswordField;
 import javafx.scene.control.TextField;
 import javafx.scene.effect.DropShadow;
+import javafx.scene.image.Image;
+import javafx.scene.image.ImageView;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.StackPane;
@@ -377,18 +380,20 @@ public class LoginView {
         innerRing.setStroke(Color.rgb(100, 220, 140, 0.35));
         innerRing.setStrokeWidth(1);
 
-        Label brandSymbol = new Label("✦");
-        brandSymbol.setStyle(
-            "-fx-font-size: 45px;" +
-            "-fx-text-fill: #55C47D;" +
-            "-fx-effect: dropshadow(gaussian, #25A85A, 25, 0.5, 0, 0);"
-        );
-
-        StackPane symbolContainer = new StackPane(
-            outerRing,
-            innerRing,
-            brandSymbol
-        );
+        StackPane symbolContainer = new StackPane(outerRing, innerRing);
+        File iconFile = new File("assets/plm-logo-icon.png");
+        if (iconFile.isFile()) {
+            ImageView icon = new ImageView(new Image(iconFile.toURI().toString()));
+            icon.setFitWidth(52);
+            icon.setFitHeight(52);
+            icon.setPreserveRatio(true);
+            icon.setSmooth(true);
+            symbolContainer.getChildren().add(icon);
+        } else {
+            Label brandSymbol = new Label("✦");
+            brandSymbol.setStyle("-fx-font-size: 45px; -fx-text-fill: #55C47D;");
+            symbolContainer.getChildren().add(brandSymbol);
+        }
 
         symbolContainer.setMinHeight(90);
 

@@ -490,15 +490,11 @@ public class DashboardView {
         heading.setMaxWidth(Double.MAX_VALUE);
 
         // PHOTO GRID
-        TilePane photoGrid = new TilePane();
-
-        photoGrid.setHgap(18);
-        photoGrid.setVgap(18);
-        photoGrid.setPrefColumns(3);
-        photoGrid.setTileAlignment(Pos.CENTER);
-        photoGrid.setAlignment(Pos.TOP_CENTER);
+        VBox photoGrid = new VBox();
+        photoGrid.setAlignment(Pos.CENTER);
         photoGrid.setMaxWidth(Double.MAX_VALUE);
         photoGrid.setPadding(new Insets(8));
+        List<VBox> photoCards = new ArrayList<>();
 
         // PHOTO FOLDER
         File photoFolder = new File("assets/team-photos");
@@ -585,9 +581,29 @@ public class DashboardView {
                     VBox photoCard = new VBox(10, imageFrame, memberName);
                     photoCard.setAlignment(Pos.CENTER);
                     photoCard.setPrefWidth(358);
-                    photoGrid.getChildren().add(photoCard);
+                    photoCards.add(photoCard);
                 }
             }
+        }
+
+        if (photoCards.size() == 5) {
+            VBox left = new VBox(18, photoCards.get(0), photoCards.get(1));
+            VBox right = new VBox(18, photoCards.get(3), photoCards.get(4));
+            left.setAlignment(Pos.CENTER);
+            right.setAlignment(Pos.CENTER);
+
+            HBox lineup = new HBox(18, left, photoCards.get(2), right);
+            lineup.setAlignment(Pos.CENTER);
+            photoGrid.getChildren().add(lineup);
+        } else if (!photoCards.isEmpty()) {
+            TilePane fallbackGrid = new TilePane();
+            fallbackGrid.setHgap(18);
+            fallbackGrid.setVgap(18);
+            fallbackGrid.setPrefColumns(3);
+            fallbackGrid.setTileAlignment(Pos.CENTER);
+            fallbackGrid.setAlignment(Pos.CENTER);
+            fallbackGrid.getChildren().addAll(photoCards);
+            photoGrid.getChildren().add(fallbackGrid);
         }
 
         // EMPTY FOLDER MESSAGE
@@ -631,9 +647,7 @@ public class DashboardView {
             photoGrid.setPrefWidth(newBounds.getWidth())
         );
 
-        galleryScroll.setHbarPolicy(
-            ScrollPane.ScrollBarPolicy.NEVER
-        );
+        galleryScroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
 
         galleryScroll.setStyle(
             "-fx-background: transparent;" +
