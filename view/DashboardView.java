@@ -17,6 +17,12 @@ import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.Tooltip;
+import javafx.scene.control.TableColumn;
+import javafx.scene.control.TableView;
+import javafx.scene.chart.BarChart;
+import javafx.scene.chart.CategoryAxis;
+import javafx.scene.chart.NumberAxis;
+import javafx.scene.chart.XYChart;
 import javafx.scene.effect.DropShadow;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
@@ -34,6 +40,9 @@ import javafx.scene.shape.Rectangle;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
 import javafx.util.Duration;
+import javafx.beans.property.ReadOnlyStringWrapper;
+import backend.market.MarketPriceService.Quote;
+import controller.TrendController.CropReport;
 
 import java.io.File;
 import java.util.ArrayList;
@@ -706,9 +715,7 @@ public class DashboardView {
 
         Button marketTrendButton = createMenuButton(
             "CROP TRENDS",
-            () -> createFeatureSection("CROP TRENDS",
-                    List.of("VIEW TREND", "VIEW MARKET PRICES"),
-                    action -> action.equals("VIEW MARKET PRICES") ? new MarketPriceView(AppContext.get().market()).createPanel() : new TrendView(AppContext.get().trends()).createPanel(action)),
+            this::createTrendDashboard,
             430
         );
 
@@ -950,6 +957,119 @@ public class DashboardView {
     // Navigation
     // =====================================================
 
+    private Parent createTrendDashboard() {
+        Label title = new Label("CROP TRENDS & MARKET PRICES");
+        title.getStyleClass().add("plm-heading");
+        Label subtitle = new Label("A quick look at sales performance and recent market observations.");
+        subtitle.getStyleClass().add("plm-hint");
+
+        VBox trendPreview = createTrendPreview();
+        VBox marketPreview = createMarketPreview();
+        HBox previews = new HBox(20, trendPreview, marketPreview);
+        HBox.setHgrow(trendPreview, Priority.ALWAYS);
+        HBox.setHgrow(marketPreview, Priority.ALWAYS);
+        trendPreview.setMaxWidth(Double.MAX_VALUE);
+        marketPreview.setMaxWidth(Double.MAX_VALUE);
+
+        VBox content = new VBox(18, title, subtitle, previews);
+        content.setPadding(new Insets(24));
+        content.getStyleClass().add("plm-card");
+        VBox.setVgrow(previews, Priority.ALWAYS);
+        return createFeaturePage(content, this::showDashboardHome, "← BACK TO DASHBOARD");
+    }
+
+    private VBox createTrendPreview() {
+        Label title = new Label("SALES TREND");
+        title.getStyleClass().add("plm-caption");
+        Label chartTitle = new Label("TOP CROPS BY UNITS SOLD");
+        chartTitle.getStyleClass().add("plm-hint");
+        BarChart<String, Number> chart = new BarChart<>(new CategoryAxis(), new NumberAxis());
+        chart.setLegendVisible(false);
+        chart.setAnimated(false);
+        chart.setPrefHeight(220);
+        chart.setMinHeight(180);
+        chart.setTitle(null);
+
+        List<CropReport> reports = AppContext.get().trends().reports(null);
+        XYChart.Series<String, Number> series = new XYChart.Series<>();
+        reports.stream()
+            .sorted((a, b) -> Integer.compare(b.sold(), a.sold()))
+            .limit(5)
+            .forEach(report -> series.getData().add(
+                new XYChart.Data<>(report.name(), report.sold())));
+        chart.getData().setAll(series);
+
+        TableView<CropReport> table = new TableView<>();
+        table.setPlaceholder(new Label("Record crop sales to see the trend."));
+        table.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
+        table.setPrefHeight(170);
+        table.setMinHeight(130);
+        table.getColumns().add(previewColumn("Crop", CropReport::name));
+        table.getColumns().add(previewColumn("Sold", r -> Integer.toString(r.sold())));
+        table.getColumns().add(previewColumn("Sold share", r -> String.format("%.1f%%", r.ratio())));
+        table.getItems().setAll(reports.stream().limit(5).toList());
+
+        Button fullTrend = new Button("VIEW FULL TREND →");
+        fullTrend.getStyleClass().add("plm-button");
+        HBox action = new HBox(fullTrend);
+        action.setAlignment(Pos.CENTER_RIGHT);
+        fullTrend.setOnAction(event -> showFullTrend());
+
+        VBox card = new VBox(12, title, chartTitle, chart, table, action);
+        card.setPadding(new Insets(18));
+        card.getStyleClass().add("plm-inset");
+        VBox.setVgrow(chart, Priority.ALWAYS);
+        VBox.setVgrow(table, Priority.ALWAYS);
+        return card;
+    }
+
+    private VBox createMarketPreview() {
+        Label title = new Label("LATEST 10 MARKET PRICE OBSERVATIONS");
+        title.getStyleClass().add("plm-caption");
+        TableView<Quote> table = new TableView<>();
+        table.setPlaceholder(new Label("No market observations yet."));
+        table.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
+        table.setPrefHeight(330);
+        table.getColumns().add(previewColumn("Crop", Quote::crop));
+        table.getColumns().add(previewColumn("Price", q -> String.format("₱%.2f / %s", q.price(), q.unit())));
+        table.getColumns().add(previewColumn("Date", q -> q.date().toString()));
+        table.getItems().setAll(AppContext.get().market().all().stream().limit(10).toList());
+
+        Button record = new Button("＋ RECORD OBSERVATION");
+        record.getStyleClass().add("plm-button");
+        record.setOnAction(event -> showMarketPrices());
+
+        HBox footer = new HBox(record);
+        footer.setAlignment(Pos.CENTER_RIGHT);
+
+        VBox card = new VBox(14, title, table, footer);
+        card.setPadding(new Insets(18));
+        card.getStyleClass().add("plm-inset");
+        VBox.setVgrow(table, Priority.ALWAYS);
+        return card;
+    }
+
+    private <T> TableColumn<T, String> previewColumn(String title,
+            Function<T, String> value) {
+        TableColumn<T, String> column = new TableColumn<>(title);
+        column.setCellValueFactory(cell ->
+            new ReadOnlyStringWrapper(value.apply(cell.getValue())));
+        return column;
+    }
+
+    private void showFullTrend() {
+        VBox trend = new TrendView(AppContext.get().trends()).createPanel("VIEW TREND");
+        Parent page = createFeaturePage(trend,
+            () -> showPage(createTrendDashboard()), "← BACK TO OVERVIEW");
+        showPage(page);
+    }
+
+    private void showMarketPrices() {
+        VBox market = new MarketPriceView(AppContext.get().market()).createPanel();
+        showPage(createFeaturePage(market,
+            () -> showPage(createTrendDashboard()), "← BACK TO OVERVIEW"));
+    }
+
     private Parent createFeatureSection(
         String titleText,
         List<String> actions,
@@ -1034,25 +1154,7 @@ public class DashboardView {
 
     private void showPage(Parent page) {
 
-        StackPane pageCard = new StackPane(page);
-
-        pageCard.setStyle(
-            "-fx-background-color: rgba(8, 15, 12, 0.58);" +
-            "-fx-background-radius: 18;" +
-            "-fx-border-color: rgba(110, 190, 135, 0.25);" +
-            "-fx-border-radius: 18;" +
-            "-fx-border-width: 1;"
-        );
-
-        Rectangle clip = new Rectangle();
-
-        clip.setArcWidth(36);
-        clip.setArcHeight(36);
-
-        clip.widthProperty().bind(pageCard.widthProperty());
-        clip.heightProperty().bind(pageCard.heightProperty());
-
-        pageCard.setClip(clip);
+        StackPane pageCard = pageCard(page);
 
         root.setCenter(pageCard);
 
@@ -1066,6 +1168,25 @@ public class DashboardView {
         fade.setFromValue(0);
         fade.setToValue(1);
         fade.play();
+    }
+
+    private StackPane pageCard(Parent page) {
+        StackPane pageCard = new StackPane(page);
+        pageCard.setStyle(
+            "-fx-background-color: rgba(8, 15, 12, 0.58);" +
+            "-fx-background-radius: 18;" +
+            "-fx-border-color: rgba(110, 190, 135, 0.25);" +
+            "-fx-border-radius: 18;" +
+            "-fx-border-width: 1;"
+        );
+
+        Rectangle clip = new Rectangle();
+        clip.setArcWidth(36);
+        clip.setArcHeight(36);
+        clip.widthProperty().bind(pageCard.widthProperty());
+        clip.heightProperty().bind(pageCard.heightProperty());
+        pageCard.setClip(clip);
+        return pageCard;
     }
 
     private void goBackToLogin() {
