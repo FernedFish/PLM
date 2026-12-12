@@ -14,22 +14,27 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-/** Builds crop sales data*/
+/** Builds crop sales data from inventory and transaction history. */
 public final class CropTrend {
+    /** Prevents creating instances of this stateless analysis utility. */
     private CropTrend() {}
 
+    /** Summary of sales performance for one crop. */
     public record CropPerformance(String cropId, String name, int available,
                                   int sold, double soldPercent, double revenue,
                                   Double estimatedProfit) {}
 
+    /** Sales totals for one crop during one quarter. */
     public record QuarterSales(QuarterPeriod period, String cropId, String cropName,
                                int sold, double revenue) {}
 
+    /** Complete crop and quarterly trend results, including sales leaders. */
     public record Report(List<CropPerformance> crops, List<QuarterSales> quarters,
                          String mostSoldCrop, String leastSoldCrop) {}
 
     private record QuarterKey(QuarterPeriod period, String cropId) {}
 
+    /** Aggregates crop sales, harvests, revenue, profit, and quarterly totals. */
     public static Report analyze(List<InventoryItem> inventory,
                                  List<StockTransaction> transactions) {
         if (inventory == null || transactions == null) {

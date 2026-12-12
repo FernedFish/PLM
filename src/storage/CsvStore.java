@@ -29,6 +29,7 @@ public final class CsvStore {
             "kind,id,cropName,quarter,laborCost,waterCost,otherCost,expectedYield,retailPrice,wholesalePrice,materialName,materialQuantity,materialUnit,materialUnitPrice,cropId";
     private final Path directory;
 
+    /** Opens the data directory and creates the application's CSV tables if needed. */
     public CsvStore(Path directory) {
         if (directory == null) throw new IllegalArgumentException("Data directory is required.");
         this.directory = directory;
@@ -43,10 +44,13 @@ public final class CsvStore {
         }
     }
 
+    /** Loads active inventory items from the items table. */
     public List<InventoryItem> loadItems() { return loadItemsFile("items.csv"); }
 
+    /** Loads archived inventory items for historical reports. */
     public List<InventoryItem> loadArchivedItems() { return loadItemsFile("archived_items.csv"); }
 
+    /** Reads item rows from the named table and turns them into inventory objects. */
     private List<InventoryItem> loadItemsFile(String file) {
         List<InventoryItem> items = new ArrayList<>();
         for (List<String> row : read(file, ITEMS, 7)) {
@@ -57,6 +61,7 @@ public final class CsvStore {
         return items;
     }
 
+    /** Loads and reconstructs the saved transaction history. */
     public List<StockTransaction> loadTransactions() {
         List<StockTransaction> transactions = new ArrayList<>();
         for (List<String> row : read("transactions.csv", TRANSACTIONS, 10)) {
@@ -69,6 +74,7 @@ public final class CsvStore {
         return transactions;
     }
 
+    /** Loads budgets and attaches each saved material row to its budget. */
     public List<CropBudget> loadBudgets() {
         Map<String, CropBudget> budgets = new LinkedHashMap<>();
         List<List<String>> materialRows = new ArrayList<>();
@@ -100,10 +106,13 @@ public final class CsvStore {
         return new ArrayList<>(budgets.values());
     }
 
+    /** Saves the active inventory items. */
     public void saveItems(List<InventoryItem> items) { saveItemsFile("items.csv", items); }
 
+    /** Saves archived items separately from active inventory. */
     public void saveArchivedItems(List<InventoryItem> items) { saveItemsFile("archived_items.csv", items); }
 
+    /** Converts items into CSV rows and replaces the selected item table. */
     private void saveItemsFile(String file, List<InventoryItem> items) {
         List<List<String>> rows = new ArrayList<>();
         for (InventoryItem item : items) {
@@ -114,6 +123,7 @@ public final class CsvStore {
         write(file, ITEMS, rows);
     }
 
+    /** Replaces the persisted transaction history with the supplied records. */
     public void saveTransactions(List<StockTransaction> transactions) {
         List<List<String>> rows = new ArrayList<>();
         for (StockTransaction transaction : transactions) {
@@ -127,6 +137,7 @@ public final class CsvStore {
         write("transactions.csv", TRANSACTIONS, rows);
     }
 
+    /** Writes each budget and its material usage as related CSV rows. */
     public void saveBudgets(List<CropBudget> budgets) {
         List<List<String>> rows = new ArrayList<>();
         for (CropBudget budget : budgets) {
@@ -146,16 +157,19 @@ public final class CsvStore {
         write("budgets.csv", BUDGETS, rows);
     }
 
+    /** Loads a generic CSV table, creating it with the expected header when absent. */
     public synchronized List<List<String>> loadTable(String file, String header, int columns) {
         try { initialize(file, header); }
         catch (IOException error) { throw new UncheckedIOException(error); }
         return read(file, header, columns);
     }
 
+    /** Saves rows in a generic CSV table using the supplied header. */
     public synchronized void saveTable(String file, String header, List<List<String>> rows) {
         write(file, header, rows);
     }
 
+    /** Creates a table file with its header when it is missing or empty. */
     private void initialize(String file, String header) throws IOException {
         Path path = directory.resolve(file);
         if (!Files.exists(path) || Files.size(path) == 0) {
@@ -163,6 +177,7 @@ public final class CsvStore {
         }
     }
 
+    /** Reads and validates a table's header, row widths, and legacy budget format. */
     private List<List<String>> read(String file, String header, int columns) {
         try {
             List<String> lines = Files.readAllLines(directory.resolve(file), StandardCharsets.UTF_8);
@@ -186,6 +201,7 @@ public final class CsvStore {
         }
     }
 
+    /** Writes rows as escaped CSV and atomically replaces the destination when possible. */
     private void write(String file, String header, List<List<String>> rows) {
         StringBuilder content = new StringBuilder(header).append(System.lineSeparator());
         for (List<String> row : rows) {
@@ -214,6 +230,7 @@ public final class CsvStore {
         }
     }
 
+    /** Splits one CSV row while respecting quoted commas and escaped quotes. */
     private static List<String> parse(String line) {
         List<String> fields = new ArrayList<>();
         StringBuilder field = new StringBuilder();
