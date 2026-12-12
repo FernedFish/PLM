@@ -12,6 +12,7 @@ public final class ItemFactory {
 
     private final Map<String, InventoryItem> registry = new LinkedHashMap<>();
 
+    /** Creates and registers a crop with its supplied unit and starting details. */
     public InventoryItem createCrop(
             String cropName,
             int startingQuantity,
@@ -25,7 +26,7 @@ public final class ItemFactory {
         );
     }
 
-    /** Compatibility overload for callers that track crops by piece. */
+    /** Compatibility overload for callers that track crops by PIECE. */
     public InventoryItem createCrop(
             String cropName,
             int startingQuantity,
@@ -33,6 +34,7 @@ public final class ItemFactory {
         return createCrop(cropName, startingQuantity, "piece", price);
     }
 
+    /** Creates and registers a material with its supplied unit and starting details. */
     public InventoryItem createMaterial(
             String materialName,
             int startingQuantity,
@@ -46,7 +48,7 @@ public final class ItemFactory {
         );
     }
 
-    /** Compatibility overload for count-based supplies. */
+    /** Compatibility overload for count-based(PIECE) supplies. */
     public InventoryItem createMaterial(
             String materialName,
             int startingQuantity,
@@ -54,6 +56,7 @@ public final class ItemFactory {
         return createMaterial(materialName, startingQuantity, "piece", price);
     }
 
+    /** Creates and registers an item described by its type, name, and unit. */
     public InventoryItem create(
             ItemDescriptor descriptor,
             int startingQuantity,
@@ -88,6 +91,7 @@ public final class ItemFactory {
         return item;
     }
 
+    /** Adds an existing item to the factory registry, rejecting duplicate names and types. */
     public void register(InventoryItem item) {
         if (item == null) throw new IllegalArgumentException("Item is required.");
         String key = keyFor(item.getName(), item.getType());
@@ -95,10 +99,12 @@ public final class ItemFactory {
         registry.put(key, item);
     }
 
+    /** Removes an item from the registry by its name and type. */
     public void remove(String name, ItemType type) {
         registry.remove(keyFor(name, type));
     }
 
+    /** Checks whether any registered item has the given name. */
     public boolean exists(String name) {
         if (name == null || name.isBlank()) {
             return false;
@@ -110,6 +116,7 @@ public final class ItemFactory {
                         .equals(normalizedName));
     }
 
+    /** Checks whether a registered item matches both the name and type. */
     public boolean exists(String name, ItemType type) {
         if (name == null || name.isBlank() || type == null) {
             return false;
@@ -118,7 +125,7 @@ public final class ItemFactory {
         return registry.containsKey(keyFor(name, type));
     }
 
-    // returns key-value pair of item and its type
+    /** Builds a case-insensitive registry key that includes the item type. */
     private static String keyFor(String name, ItemType type) {
         return type.name() + ":" + name.trim().toLowerCase(Locale.ROOT);
     }
