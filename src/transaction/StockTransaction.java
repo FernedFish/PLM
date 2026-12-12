@@ -16,6 +16,7 @@ public record StockTransaction(
     LocalDateTime recordedAt,
     String relatedCropName
 ) {
+    /** Validates the identifiers, values, and relationships in a transaction. */
     public StockTransaction {
         if (id == null || id.isBlank() || itemId == null || itemId.isBlank()) {
             throw new IllegalArgumentException("Transaction and item IDs are required.");
@@ -41,6 +42,7 @@ public record StockTransaction(
         }
     }
 
+    /** Creates a transaction with a newly generated transaction ID. */
     public StockTransaction(String itemName, String itemId, TransactionType type,
             int quantity, double unitPrice, Double netProfit, String pricingStrategyName,
             LocalDateTime recordedAt, String relatedCropName) {
@@ -48,6 +50,7 @@ public record StockTransaction(
                 unitPrice, netProfit, pricingStrategyName, recordedAt, relatedCropName);
     }
 
+    /** Returns the transaction quantity multiplied by its unit price. */
     public double getTotalAmount() {
         return quantity * unitPrice;
     }

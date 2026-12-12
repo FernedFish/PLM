@@ -29,10 +29,12 @@ public final class BuySellService {
     // List to hold all active observers
     private final List<StockObserver> observers = new ArrayList<>();
 
+    /** Creates an in-memory service without persistent storage. */
     public BuySellService() {
         this(null);
     }
 
+    /** Creates a service and restores inventory, budgets, and transactions from storage. */
     public BuySellService(CsvStore store) {
         this.store = store;
         if (store != null) {
@@ -57,19 +59,22 @@ public final class BuySellService {
         }
     }
 
-    // Register an observer (e.g., LowStockAlertObserver)
+    /** Registers a listener to receive completed stock transactions. */
     public void addObserver(StockObserver observer) {
         observers.add(observer);
     }
 
+    /** Adds a crop measured in pieces for callers using the legacy overload. */
     public void addCrop(String cropName, int startingQuantity, double price) {
         addCrop(cropName, startingQuantity, "piece", price);
     }
 
+    /** Adds a count-based farm supply as a material. */
     public void addFarmSupply(String supplyName, int startingQuantity, double unitCost) {
         addMaterial(supplyName, startingQuantity, "piece", unitCost);
     }
 
+    /** Adds a crop with its starting quantity, measurement unit, and unit price. */
     public void addCrop(String cropName, int startingQuantity, String unit, double price) {
         if (startingQuantity <= 0) {
             throw new IllegalArgumentException("Crop quantity must be greater than zero.");
@@ -80,6 +85,7 @@ public final class BuySellService {
         addInventoryItem(cropName, ItemType.CROP, startingQuantity, unit, price);
     }
 
+    /** Adds a farm material with its starting quantity, unit, and unit cost. */
     public void addMaterial(String materialName, int startingQuantity, String unit, double unitCost) {
         if (startingQuantity <= 0) {
             throw new IllegalArgumentException("Material quantity must be greater than zero.");
@@ -90,6 +96,7 @@ public final class BuySellService {
         addInventoryItem(materialName, ItemType.MATERIAL, startingQuantity, unit, unitCost);
     }
 
+    /** Adds a farm supply as a material while preserving the supplied measurement unit. */
     public void addFarmSupply(String supplyName, int startingQuantity, String unit, double unitCost) {
         addMaterial(supplyName, startingQuantity, unit, unitCost);
     }
@@ -99,6 +106,7 @@ public final class BuySellService {
         deleteItem(itemName, getInventoryItem(itemName).getType());
     }
 
+    /** Archives and removes the selected item from active inventory. */
     public void deleteItem(String itemName, ItemType type) {
         InventoryItem item = getInventoryItem(itemName, type);
         String key = keyFor(itemName, type);
@@ -109,12 +117,14 @@ public final class BuySellService {
         saveItems();
     }
 
+    /** Changes an item's unit price and persists the updated inventory. */
     public void updatePrice(String name, ItemType type, double price) {
         if (!Double.isFinite(price) || price < 0) throw new IllegalArgumentException("Price must be a nonnegative number.");
         getInventoryItem(name, type).setPrice(price);
         saveItems();
     }
 
+    /** Records a material purchase and adds the purchased stock. */
     public StockTransaction buySupply(String supplyName, int quantity, double unitPrice) {
         if (!Double.isFinite(unitPrice) || unitPrice <= 0) {
             throw new IllegalArgumentException("Buying price must be greater than zero.");
@@ -123,6 +133,7 @@ public final class BuySellService {
                 quantity, unitPrice, null);
     }
 
+    /** Records a crop sale, using its only saved budget when the choice is unambiguous. */
     public StockTransaction sellCrop(String cropName, int quantity, double unitPrice) {
         String cropId = getInventoryItem(cropName, ItemType.CROP).getId();
         List<CropBudget> matching = budgets.values().stream()
@@ -132,6 +143,7 @@ public final class BuySellService {
                 matching.size() == 1 ? matching.get(0) : null);
     }
 
+    /** Records a crop sale and estimates profit when a matching saved budget is provided. */
     public StockTransaction sellCrop(String cropName, int quantity, double unitPrice,
                                      CropBudget budget) {
         if (!Double.isFinite(unitPrice) || unitPrice <= 0) {
@@ -162,11 +174,13 @@ public final class BuySellService {
                 quantity, unitPrice, null, estimatedProfit, strategyName);
     }
 
+    /** Records a harvest and adds the harvested crop quantity to stock. */
     public StockTransaction harvestCrop(String cropName, int quantity) {
         return record(cropName, ItemType.CROP, TransactionType.HARVEST,
                 quantity, 0.0, null);
     }
 
+    /** Adds material cost to a saved crop budget and records the stock usage. */
     public StockTransaction useMaterialForCrop(
             String materialName, int quantity, CropBudget budget) {
         if (budget == null) {
@@ -195,6 +209,7 @@ public final class BuySellService {
         return transaction;
     }
 
+    /** Finds an item by name, requiring a type when crop and material names collide. */
     public InventoryItem getInventoryItem(String itemName) {
         InventoryItem crop = inventory.get(keyFor(itemName, ItemType.CROP));
         InventoryItem material = inventory.get(keyFor(itemName, ItemType.MATERIAL));
@@ -208,31 +223,37 @@ public final class BuySellService {
         return item;
     }
 
+    /** Finds an active inventory item by its name and type. */
     public InventoryItem getInventoryItem(String itemName, ItemType type) {
         InventoryItem item = inventory.get(keyFor(itemName, type));
         if (item == null) throw new IllegalArgumentException("Unknown " + type + ": " + itemName);
         return item;
     }
 
+    /** Returns a new list containing active inventory items. */
     public List<InventoryItem> getAllItems() {
         return new ArrayList<>(inventory.values());
     }
 
+    /** Returns active and archived items for reports that include historical records. */
     public List<InventoryItem> getReportingItems() {
         Map<String, InventoryItem> items = new LinkedHashMap<>(archived);
         for (InventoryItem item : inventory.values()) items.put(item.getId(), item);
         return new ArrayList<>(items.values());
     }
 
+    /** Returns the saved budgets linked to the named crop. */
     public List<CropBudget> getBudgetsForCrop(String name) {
         String id = getInventoryItem(name, ItemType.CROP).getId();
         return budgets.values().stream().filter(b -> id.equals(b.getCropId())).toList();
     }
 
+    /** Returns a read-only view of the transaction history. */
     public List<StockTransaction> getTransactions() {
         return Collections.unmodifiableList(transactions);
     }
 
+    /** Returns an immutable snapshot of all saved budgets. */
     public List<CropBudget> getBudgets() {
         return List.copyOf(budgets.values());
     }
@@ -263,6 +284,7 @@ public final class BuySellService {
         }
     }
 
+    /** Binds a budget to its crop and saves it for later sales and reports. */
     public void saveBudget(CropBudget budget) {
         if (budget == null) throw new IllegalArgumentException("Crop budget is required.");
         budget.bindToCrop(getInventoryItem(budget.getCropName(), ItemType.CROP).getId());
@@ -270,6 +292,7 @@ public final class BuySellService {
         if (store != null) store.saveBudgets(getBudgets());
     }
 
+    /** Records a stock operation that has no profit estimate or pricing label. */
     private StockTransaction record(String itemName, ItemType requiredItemType,
                                     TransactionType type, int quantity, double unitPrice,
                                     String relatedCropName) {
@@ -277,6 +300,7 @@ public final class BuySellService {
                 relatedCropName, 0.0, "");
     }
 
+    /** Applies a stock operation, persists it, and notifies transaction observers. */
     private StockTransaction record(String itemName, ItemType requiredItemType,
                                     TransactionType type, int quantity, double unitPrice,
                                     String relatedCropName, Double profit, String strategyName) {
@@ -310,6 +334,7 @@ public final class BuySellService {
         return txn;
     }
 
+    /** Creates a unique inventory item, registers it, and saves active inventory. */
     private void addInventoryItem(String name, ItemType type, int startingQuantity,
                                   String unit, double unitPrice) {
         String key = keyFor(name, type);
@@ -323,10 +348,12 @@ public final class BuySellService {
         saveItems();
     }
 
+    /** Persists the current active inventory when storage is configured. */
     private void saveItems() {
         if (store != null) store.saveItems(getAllItems());
     }
 
+    /** Builds a case-insensitive lookup key from an item's name and type. */
     private static String keyFor(String itemName, ItemType type) {
         if (itemName == null || itemName.isBlank()) {
             throw new IllegalArgumentException("Item name is required.");
