@@ -5,6 +5,7 @@ public class CostCalculator {
 
     private final ProfitStrategy strategy;
 
+    /** Creates a calculator that uses the supplied selling-price strategy. */
     public CostCalculator(ProfitStrategy strategy) {
         if (strategy == null) {
             throw new IllegalArgumentException("Strategy is required.");
@@ -37,6 +38,7 @@ public class CostCalculator {
                 / budget.getExpectedYield();
     }
 
+    /** Returns how many crop units must be sold to cover the budget's costs. */
     public double getBreakEvenYield(CropBudget budget) {
         requireBudget(budget);
         double sellingPrice = strategy.getSellingPrice(budget);
@@ -89,6 +91,7 @@ public class CostCalculator {
         );
     }
 
+    /** Rejects calculations that do not have a crop budget. */
     private static void requireBudget(CropBudget budget) {
         if (budget == null) {
             throw new IllegalArgumentException("Crop budget is required.");

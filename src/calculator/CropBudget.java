@@ -14,7 +14,9 @@ public class CropBudget {
     private final String cropName;
     private String cropId;
 
+    /** Returns the inventory ID of the crop linked to this budget, if saved. */
     public String getCropId() { return cropId; }
+    /** Links this budget to a crop ID and prevents reassignment to another crop. */
     public void bindToCrop(String id) {
         if (id == null || id.isBlank()) throw new IllegalArgumentException("Crop ID is required.");
         if (cropId != null && !cropId.equals(id)) throw new IllegalArgumentException("Budget belongs to a different crop.");
@@ -33,10 +35,12 @@ public class CropBudget {
 
     private Quarter q;
 
+    /** Creates a budget for a crop and generates a unique budget ID. */
     public CropBudget(String cropName) {
         this(UUID.randomUUID().toString(), cropName);
     }
 
+    /** Creates a budget using an existing ID, such as one loaded from storage. */
     public CropBudget(String id, String cropName) {
         if (id == null || id.isBlank()) {
             throw new IllegalArgumentException("Budget ID is required.");
@@ -49,12 +53,14 @@ public class CropBudget {
         this.cropName = cropName.trim();
     }
 
+    /** Returns this budget's stable ID. */
     public String getId() {
         return id;
     }
 
     // quarter
 
+    /** Assigns the quarter covered by this budget. */
     public void setQ(Quarter q) {
         if (q == null) {
             throw new IllegalArgumentException("Quarter is required.");
@@ -62,6 +68,7 @@ public class CropBudget {
         this.q = q;
     }
 
+    /** Returns the quarter covered by this budget. */
     public Quarter getQ() {
         return q;
     }
@@ -98,17 +105,15 @@ public class CropBudget {
         addMaterial(name, quantity, "piece", price);
     }
 
+    /** Totals the cost of all materials recorded in this budget. */
     public double getMaterialCost() {
         return materials.stream()
                 .mapToDouble(MaterialUsage::getTotalCost)
                 .sum();
     }
-
     public List<MaterialUsage> getMaterials() {
         return List.copyOf(materials);
     }
-
-    // -crop name
 
     public String getCropName() {
         return cropName;
@@ -175,25 +180,28 @@ public class CropBudget {
 
     // selling prices
 
+    /** Returns the expected per-unit retail selling price. */
     public double getRetailPrice() {
         return retailPrice;
     }
 
+    /** Sets the retail selling price, requiring a nonnegative amount. */
     public void setRetailPrice(double value) {
         retailPrice = requireNonNegative(value, "Retail price");
     }
 
+    /** Returns the expected per-unit wholesale selling price. */
     public double getWholesalePrice() {
         return wholesalePrice;
     }
 
+    /** Sets the wholesale selling price, requiring a nonnegative amount. */
     public void setWholesalePrice(double value) {
         wholesalePrice =
                 requireNonNegative(value, "Wholesale price");
     }
 
-    // validationz
-
+    /** Validates a cost or price and returns it unchanged. */
     private static double requireNonNegative(
             double value,
             String label
@@ -215,6 +223,7 @@ public class CropBudget {
             String unit,
             double unitPrice) {
 
+        /** Validates and trims the saved material-use details. */
         public MaterialUsage {
             if (name == null || name.isBlank()) {
                 throw new IllegalArgumentException("Material name is required.");
@@ -232,6 +241,7 @@ public class CropBudget {
             unit = unit.trim();
         }
 
+        /** Calculates the total cost for this material entry. */
         public double getTotalCost() {
             return quantity * unitPrice;
         }
