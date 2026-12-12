@@ -11,9 +11,12 @@ public final class AuthService {
     private static final String HEADER = "email,name,salt,passwordHash";
     private final CsvStore store;
     private String currentName;
+    /** Creates an account service backed by the supplied CSV store. */
     public AuthService(CsvStore store) { this.store = Objects.requireNonNull(store); }
+    /** Returns the name of the signed-in user, or null when signed out. */
     public String currentName() { return currentName; }
     public void logout() { currentName = null; }
+    /** Normalizes and validates an email address before account lookup. */
     private String email(String text) {
         String value = text == null ? "" : text.trim().toLowerCase(Locale.ROOT);
         if (value.length() > 254 || !value.matches("[^\\s@]+@[^\\s@]+\\.[^\\s@]+"))
@@ -21,9 +24,7 @@ public final class AuthService {
         return value;
     }
 
-    /**
-     *  Validates user if already existing, and logs to users.csv for a unique user
-     * */
+    /** Validates registration details and stores a new account with a salted password hash. */
     public synchronized void register(String email, String name, String password) {
         String address = email(email);
         if (name == null || name.isBlank()) throw new IllegalArgumentException("Your name is required.");
@@ -37,6 +38,7 @@ public final class AuthService {
                 Base64.getEncoder().encodeToString(hash(password, salt))));
         store.saveTable("users.csv", HEADER, users);
     }
+    /** Verifies credentials and records the signed-in user's name. */
     public synchronized void login(String email, String password) {
         logout();
         String address = email(email);
@@ -49,10 +51,8 @@ public final class AuthService {
         currentName = user.get().get(1);
     }
 
-    /**
-     *  Hashes the string input through an algorithm,
-     *  generating a secret key for encryption
-     * */
+    /** Derives a salted password hash using
+     * PBKDF2-HMAC-SHA256, a hardcoded algorithm*/
     private byte[] hash(String password, byte[] salt) {
         PBEKeySpec spec = new PBEKeySpec(password.toCharArray(), salt, 600000, 256);
         try { return SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec).getEncoded(); }
