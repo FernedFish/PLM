@@ -12,6 +12,7 @@ public final class InventoryItem {
     private int currentQuantity;
     private double price;
 
+    /** Restores an inventory item with its persisted ID and current stock. */
     public InventoryItem(
             String id,
             String name,
@@ -35,13 +36,14 @@ public final class InventoryItem {
         this.price = price;
     }
 
+    /** Creates an item with a generated ID and all starting stock available. */
     public InventoryItem(String name, ItemType type, int startingQuantity,
                          String unit, double price) {
         this(UUID.randomUUID().toString(), name, type, startingQuantity,
                 startingQuantity, unit, price);
     }
 
-    /** Keeps existing callers working with a count-based unit. */
+    /** Keeps existing callers working with a count-based(PIECE) unit. */
     public InventoryItem(
             String name,
             ItemType type,
@@ -78,12 +80,14 @@ public final class InventoryItem {
         return price;
     }
 
+    /** Increases stock by a positive whole-number quantity. */
     public void addStock(int quantity) {
         requirePositiveQuantity(quantity);
         if (quantity > Integer.MAX_VALUE - currentQuantity) throw new IllegalArgumentException("Stock quantity is too large.");
         currentQuantity += quantity;
     }
 
+    /** Decreases stock, rejecting quantities greater than the current stock. */
     public void removeStock(int quantity) {
         requirePositiveQuantity(quantity);
 
@@ -95,6 +99,7 @@ public final class InventoryItem {
         currentQuantity -= quantity;
     }
 
+    /** Updates the per-unit price after validating it is nonnegative. */
     public void setPrice(double price) {
         if (price < 0) {
             throw new IllegalArgumentException(
@@ -104,6 +109,7 @@ public final class InventoryItem {
         this.price = price;
     }
 
+    /** Rejects stock changes that are zero or negative. */
     private static void requirePositiveQuantity(int quantity) {
         if (quantity <= 0) {
             throw new IllegalArgumentException(
@@ -111,7 +117,7 @@ public final class InventoryItem {
         }
     }
 
-    // helper function in validating the components of the CROP
+    /** Helper method that validates the required item fields and initial values. */
     private static void checkItem(
             String name,
             ItemType type,
@@ -143,6 +149,5 @@ public final class InventoryItem {
             throw new IllegalArgumentException(
                     "Price cannot be negative.");
         }
-
     }
 }
