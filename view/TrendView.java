@@ -1,6 +1,6 @@
 package view;
 
-import backend.quarter.QuarterPeriod;
+import src.quarter.QuarterPeriod;
 import controller.TrendController.CropReport;
 import controller.TrendController.QuarterRow;
 import controller.TrendController;

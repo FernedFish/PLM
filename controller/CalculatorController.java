@@ -1,14 +1,14 @@
 package controller;
 
-import backend.calculator.CalculationResult;
-import backend.calculator.CostCalculator;
-import backend.calculator.CropBudget;
-import backend.calculator.ProfitStrategy;
-import backend.calculator.RetailProfitStrategy;
-import backend.calculator.WholeSaleProfitStrategy;
+import src.calculator.CalculationResult;
+import src.calculator.CostCalculator;
+import src.calculator.CropBudget;
+import src.calculator.ProfitStrategy;
+import src.calculator.RetailProfitStrategy;
+import src.calculator.WholeSaleProfitStrategy;
 
 import java.util.List;
-import backend.transaction.BuySellService;
+import src.transaction.BuySellService;
 
 /**
  * The glue between the Cost Calculator screen and the calculator package.
@@ -24,15 +24,15 @@ public final class CalculatorController {
         boolean existing = service.getBudgets().stream().anyMatch(b -> b.getId().equals(draft.getId()));
         service.saveBudgetWithMaterialUse(draft);
         if (existing) return List.of();
-        return draft.getMaterials().stream().map(m -> service.getInventoryItem(m.name(), backend.inventory.ItemType.MATERIAL))
+        return draft.getMaterials().stream().map(m -> service.getInventoryItem(m.name(), src.inventory.ItemType.MATERIAL))
                 .filter(i -> i.getCurrentQuantity() <= 10).map(i -> i.getName() + " is running low: " + i.getCurrentQuantity() + " " + i.getUnit() + " left.").distinct().toList();
     }
     public void clearDraft() { draft = null; }
-    public List<backend.inventory.InventoryItem> crops() {
-        return service.getAllItems().stream().filter(i -> i.getType() == backend.inventory.ItemType.CROP).toList();
+    public List<src.inventory.InventoryItem> crops() {
+        return service.getAllItems().stream().filter(i -> i.getType() == src.inventory.ItemType.CROP).toList();
     }
-    public List<backend.inventory.InventoryItem> materials() {
-        return service.getAllItems().stream().filter(i -> i.getType() == backend.inventory.ItemType.MATERIAL).toList();
+    public List<src.inventory.InventoryItem> materials() {
+        return service.getAllItems().stream().filter(i -> i.getType() == src.inventory.ItemType.MATERIAL).toList();
     }
 
     public List<CropBudget> savedBudgets() {
@@ -60,10 +60,10 @@ public final class CalculatorController {
             CropBudget budget = new CropBudget(cropName);
             // A budget can only be saved for an existing crop. Check this before
             // showing a successful calculation that cannot be saved.
-            service.getInventoryItem(budget.getCropName(), backend.inventory.ItemType.CROP);
+            service.getInventoryItem(budget.getCropName(), src.inventory.ItemType.CROP);
 
             for (Material material : materials) {
-                var item = service.getInventoryItem(material.name(), backend.inventory.ItemType.MATERIAL);
+                var item = service.getInventoryItem(material.name(), src.inventory.ItemType.MATERIAL);
                 if (material.quantity() != Math.rint(material.quantity()) || material.quantity() > Integer.MAX_VALUE)
                     throw new IllegalArgumentException("Material quantity must be a whole number.");
                 budget.addMaterial(item, material.quantity());

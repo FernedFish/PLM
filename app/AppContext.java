@@ -1,6 +1,6 @@
 package app;
-import backend.observer.LowStockAlertObserver;
-import backend.transaction.BuySellService;
+import src.observer.LowStockAlertObserver;
+import src.transaction.BuySellService;
 import controller.*;
 
 /** Controllers sharing the CSV service created at startup. */
@@ -10,21 +10,21 @@ public final class AppContext {
     private final InventoryController inventoryController;
     private final CalculatorController calculatorController;
     private final TrendController trendController;
-    private final backend.auth.AuthService auth;
-    private final backend.market.MarketPriceService market;
-    public backend.auth.AuthService auth() { return auth; }
-    public backend.market.MarketPriceService market() { return market; }
+    private final src.auth.AuthService auth;
+    private final src.market.MarketPriceService market;
+    public src.auth.AuthService auth() { return auth; }
+    public src.market.MarketPriceService market() { return market; }
 
-    private AppContext(BuySellService service, backend.storage.CsvStore store) {
-        auth = new backend.auth.AuthService(store);
-        market = new backend.market.MarketPriceService(store);
+    private AppContext(BuySellService service, src.storage.CsvStore store) {
+        auth = new src.auth.AuthService(store);
+        market = new src.market.MarketPriceService(store);
         buySellController = new BuySellController(service);
         inventoryController = new InventoryController(service);
         calculatorController = new CalculatorController(service);
         trendController = new TrendController(service);
         service.addObserver(new LowStockAlertObserver(10, buySellController::collectAlert));
     }
-    public static void initialize(BuySellService service, backend.storage.CsvStore store) {
+    public static void initialize(BuySellService service, src.storage.CsvStore store) {
         if (service == null) throw new IllegalArgumentException("Service is required.");
         if (instance != null) throw new IllegalStateException("Already initialized.");
         instance = new AppContext(service, store);

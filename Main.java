@@ -2,8 +2,8 @@ import javafx.application.Application;
 import javafx.scene.Scene;
 import javafx.stage.Stage;
 import view.LoginView;
-import backend.storage.CsvStore;
-import backend.transaction.BuySellService;
+import src.storage.CsvStore;
+import src.transaction.BuySellService;
 import java.nio.file.Path;
 
 public class Main extends Application{

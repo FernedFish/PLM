@@ -1,8 +1,8 @@
 package controller;
 
-import backend.inventory.InventoryItem;
-import backend.inventory.ItemType;
-import backend.transaction.BuySellService;
+import src.inventory.InventoryItem;
+import src.inventory.ItemType;
+import src.transaction.BuySellService;
 
 
 import java.util.ArrayList;
@@ -70,7 +70,7 @@ public final class InventoryController {
         }
     }
 
-    public List<backend.calculator.CropBudget> budgets(String crop) {
+    public List<src.calculator.CropBudget> budgets(String crop) {
         return crop == null ? List.of() : service.getBudgetsForCrop(crop);
     }
 
@@ -81,7 +81,7 @@ public final class InventoryController {
         } catch (IllegalArgumentException | IllegalStateException e) { return new Result(false, e.getMessage()); }
     }
 
-    public Result useMaterial(String material, String quantityText, backend.calculator.CropBudget budget) {
+    public Result useMaterial(String material, String quantityText, src.calculator.CropBudget budget) {
         try {
             service.useMaterialForCrop(material, parseQuantity(quantityText), budget);
             var item = service.getInventoryItem(material, ItemType.MATERIAL);

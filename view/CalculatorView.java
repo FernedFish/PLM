@@ -1,7 +1,7 @@
 package view;
 
-import backend.calculator.CalculationResult;
-import backend.calculator.CropBudget;
+import src.calculator.CalculationResult;
+import src.calculator.CropBudget;
 import controller.CalculatorController;
 import controller.CalculatorController.Material;
 import controller.CalculatorController.Result;

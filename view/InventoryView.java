@@ -86,10 +86,10 @@ public class InventoryView {
         crop.getItems().setAll(controller.crops().stream().map(ItemRow::name).toList());
         ComboBox<String> material = new ComboBox<>(); material.setPromptText("Select material");
         material.getItems().setAll(controller.materials().stream().map(ItemRow::name).toList());
-        ComboBox<backend.calculator.CropBudget> budget = new ComboBox<>(); budget.setPromptText("Select saved crop budget");
+        ComboBox<src.calculator.CropBudget> budget = new ComboBox<>(); budget.setPromptText("Select saved crop budget");
         budget.setConverter(new javafx.util.StringConverter<>() {
-            public String toString(backend.calculator.CropBudget b) { return b == null ? "" : b.getCropName()+" — "+b.getId(); }
-            public backend.calculator.CropBudget fromString(String s) { return null; }
+            public String toString(src.calculator.CropBudget b) { return b == null ? "" : b.getCropName()+" — "+b.getId(); }
+            public src.calculator.CropBudget fromString(String s) { return null; }
         });
         crop.valueProperty().addListener((o,a,b) -> { budget.getItems().setAll(controller.budgets(b)); if(budget.getItems().size()==1) budget.getSelectionModel().selectFirst(); });
         TextField quantity = new TextField(); quantity.setPromptText("Whole units used");

@@ -1,9 +1,9 @@
 package view;
 
-import backend.transaction.StockTransaction;
-import backend.inventory.ItemType;
-import backend.calculator.CropBudget;
-import backend.transaction.TransactionType;
+import src.transaction.StockTransaction;
+import src.inventory.ItemType;
+import src.calculator.CropBudget;
+import src.transaction.TransactionType;
 import controller.BuySellController;
 import controller.BuySellController.ItemRow;
 import controller.BuySellController.Result;

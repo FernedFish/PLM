@@ -1,0 +1,25 @@
+package src.calculator;
+
+public record CalculationResult(
+
+        String cropName,
+
+        double materialCost,
+
+        double laborCost,
+
+        double waterCost,
+
+        double otherCost,
+
+        double totalCost,
+
+        double revenue,
+
+        double profit,
+
+        double breakEvenPrice,
+
+        double breakEvenYield
+
+) {}

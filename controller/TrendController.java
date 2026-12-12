@@ -1,8 +1,8 @@
 package controller;
 
-import backend.quarter.QuarterPeriod;
-import backend.trend.CropTrend;
-import backend.transaction.BuySellService;
+import src.quarter.QuarterPeriod;
+import src.trend.CropTrend;
+import src.transaction.BuySellService;
 import java.util.*;
 
 /** Adapts the backend report into rows for the trend screen. */

@@ -1,9 +1,8 @@
 package view;
-import backend.market.MarketPriceService;
-import backend.market.MarketPriceService.Quote;
+import src.market.MarketPriceService;
+import src.market.MarketPriceService.Quote;
 import javafx.scene.control.*;
 import javafx.scene.layout.*;
-import javafx.scene.Node;
 import javafx.geometry.Insets;
 import javafx.beans.property.ReadOnlyStringWrapper;
 import java.time.LocalDate;
