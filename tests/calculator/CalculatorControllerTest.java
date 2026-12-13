@@ -8,6 +8,7 @@ import src.transaction.BuySellService;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class CalculatorControllerTest {
@@ -32,5 +33,21 @@ class CalculatorControllerTest {
         assertEquals(7, service.getInventoryItem("Fertilizer", ItemType.MATERIAL).getCurrentQuantity());
         assertEquals(1, service.getBudgets().size());
         assertEquals(1, service.getTransactions().size());
+    }
+
+    @Test
+    void calculatorRejectsMisplacedCommasInCosts() {
+        var service = new BuySellService();
+        service.addCrop("Rice", 100, "kg", 30);
+        var calculator = new CalculatorController(service);
+
+        var invalid = calculator.calculate("Rice", List.of(),
+            "1,2", "", "", "50", "20", "15", true);
+        assertFalse(invalid.success());
+        assertEquals("Labor cost must be a valid number.", invalid.message());
+
+        var valid = calculator.calculate("Rice", List.of(),
+            "1,200", "", "", "50", "20", "15", true);
+        assertTrue(valid.success());
     }
 }
