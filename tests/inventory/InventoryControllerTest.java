@@ -32,4 +32,19 @@ class InventoryControllerTest {
         assertEquals(10, service.getInventoryItem("Rice", ItemType.CROP).getCurrentQuantity());
         assertEquals(4, service.getInventoryItem("Rice", ItemType.MATERIAL).getCurrentQuantity());
     }
+
+    @Test
+    void groupedNumbersRequireValidThousandsSeparators() {
+        var service = new BuySellService();
+        var inventory = new InventoryController(service);
+
+        assertFalse(inventory.addCrop("Rice", "1,2", "10", "kg").success());
+        assertFalse(inventory.addCrop("Rice", "100", "1,2", "kg").success());
+        assertTrue(service.getAllItems().isEmpty());
+
+        assertTrue(inventory.addCrop("Rice", "1,000", "1,234.50", "kg").success());
+        var rice = service.getInventoryItem("Rice", ItemType.CROP);
+        assertEquals(1000, rice.getCurrentQuantity());
+        assertEquals(1234.50, rice.getPrice());
+    }
 }

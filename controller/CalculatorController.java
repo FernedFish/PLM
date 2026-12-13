@@ -69,12 +69,12 @@ public final class CalculatorController {
                 budget.addMaterial(item, material.quantity());
             }
 
-            budget.setLaborCost(parseMoney(laborText, "Labor cost"));
-            budget.setWaterCost(parseMoney(waterText, "Water cost"));
-            budget.setOtherCost(parseMoney(otherText, "Other cost"));
-            budget.setExpectedYield(parseYield(yieldText));
-            budget.setRetailPrice(parsePositiveNumber(retailText, "Retail price"));
-            budget.setWholesalePrice(parsePositiveNumber(wholesaleText, "Wholesale price"));
+            budget.setLaborCost(NumberParser.money(laborText, "Labor cost"));
+            budget.setWaterCost(NumberParser.money(waterText, "Water cost"));
+            budget.setOtherCost(NumberParser.money(otherText, "Other cost"));
+            budget.setExpectedYield(NumberParser.positiveNumber(yieldText, "Expected yield"));
+            budget.setRetailPrice(NumberParser.positiveNumber(retailText, "Retail price"));
+            budget.setWholesalePrice(NumberParser.positiveNumber(wholesaleText, "Wholesale price"));
 
             ProfitStrategy strategy = useRetail
                     ? new RetailProfitStrategy()
@@ -90,55 +90,4 @@ public final class CalculatorController {
         }
     }
 
-    // Blank means zero: labor, water and other costs are optional.
-    private static double parseMoney(String text, String label) {
-        String clean = clean(text);
-
-        if (clean.isEmpty()) {
-            return 0;
-        }
-
-        try {
-            double value = Double.parseDouble(clean);
-
-            if (!Double.isFinite(value)) {
-                throw new NumberFormatException();
-            }
-
-            return value;
-
-        } catch (NumberFormatException e) {
-            throw new IllegalArgumentException(label + " must be a valid number.");
-        }
-    }
-
-    private static double parseYield(String text) {
-        return parsePositiveNumber(text, "Expected yield");
-    }
-
-    private static double parsePositiveNumber(String text, String label) {
-        String clean = clean(text);
-
-        if (clean.isEmpty()) {
-            throw new IllegalArgumentException(label + " is required.");
-        }
-
-        double value;
-        try {
-            value = Double.parseDouble(clean);
-        } catch (NumberFormatException e) {
-            throw new IllegalArgumentException(label + " must be a valid number.");
-        }
-        if (!Double.isFinite(value)) {
-            throw new IllegalArgumentException(label + " must be a valid number.");
-        }
-        if (value <= 0) {
-            throw new IllegalArgumentException(label + " must be greater than zero.");
-        }
-        return value;
-    }
-
-    private static String clean(String text) {
-        return text == null ? "" : text.trim().replace(",", "");
-    }
 }

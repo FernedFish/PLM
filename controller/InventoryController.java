@@ -76,14 +76,14 @@ public final class InventoryController {
 
     public Result harvest(String crop, String quantityText) {
         try {
-            service.harvestCrop(crop, parseQuantity(quantityText));
+            service.harvestCrop(crop, NumberParser.quantity(quantityText));
             return new Result(true, "Harvest recorded and crop stock updated.");
         } catch (IllegalArgumentException | IllegalStateException e) { return new Result(false, e.getMessage()); }
     }
 
     public Result useMaterial(String material, String quantityText, src.calculator.CropBudget budget) {
         try {
-            service.useMaterialForCrop(material, parseQuantity(quantityText), budget);
+            service.useMaterialForCrop(material, NumberParser.quantity(quantityText), budget);
             var item = service.getInventoryItem(material, ItemType.MATERIAL);
             List<String> alerts = item.getCurrentQuantity() <= 10
                     ? List.of(item.getName() + " is running low: " + item.getCurrentQuantity() + " " + item.getUnit() + " left.") : List.of();
@@ -96,8 +96,8 @@ public final class InventoryController {
     public Result addCrop(String name, String quantityText, String priceText,
                           String unit) {
         try {
-            int quantity = parseQuantity(quantityText);
-            double price = parsePrice(priceText);
+            int quantity = NumberParser.quantity(quantityText);
+            double price = NumberParser.price(priceText);
 
             service.addCrop(name, quantity, unit, price);
 
@@ -112,8 +112,8 @@ public final class InventoryController {
 
     public Result addMaterial(String name, String quantityText, String priceText, String unit) {
         try {
-            int quantity = parseQuantity(quantityText);
-            double price = parsePrice(priceText);
+            int quantity = NumberParser.quantity(quantityText);
+            double price = NumberParser.price(priceText);
 
             service.addMaterial(name, quantity, unit, price);
 
@@ -132,7 +132,7 @@ public final class InventoryController {
                 throw new IllegalArgumentException("Please choose an item.");
             }
 
-            double price = parsePrice(priceText);
+            double price = NumberParser.price(priceText);
 
             ItemRow selected = find(name).orElseThrow(() -> new IllegalArgumentException("Choose an item."));
             service.updatePrice(selected.name(), selected.type(), price);
@@ -159,35 +159,6 @@ public final class InventoryController {
         } catch (IllegalArgumentException | IllegalStateException e) {
             return new Result(false, e.getMessage());
         }
-    }
-
-    // ----- turning text into numbers -----
-
-    private static int parseQuantity(String text) {
-        try {
-            return Integer.parseInt(clean(text));
-        } catch (NumberFormatException e) {
-            throw new IllegalArgumentException("Quantity must be a whole number.");
-        }
-    }
-
-    private static double parsePrice(String text) {
-        try {
-            double value = Double.parseDouble(clean(text));
-
-            // "NaN" and "Infinity" parse fine but would pass the backend's "< 0" check.
-            if (!Double.isFinite(value)) {
-                throw new NumberFormatException();
-            }
-
-            return value;
-        } catch (NumberFormatException e) {
-            throw new IllegalArgumentException("Price must be a valid number.");
-        }
-    }
-
-    private static String clean(String text) {
-        return text == null ? "" : text.trim().replace(",", "");
     }
 
     // ----- helpers -----

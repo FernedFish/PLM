@@ -16,12 +16,6 @@ import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.Tooltip;
-import javafx.scene.control.TableColumn;
-import javafx.scene.control.TableView;
-import javafx.scene.chart.BarChart;
-import javafx.scene.chart.CategoryAxis;
-import javafx.scene.chart.NumberAxis;
-import javafx.scene.chart.XYChart;
 import javafx.scene.effect.DropShadow;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
@@ -36,71 +30,16 @@ import javafx.scene.shape.Circle;
 import javafx.scene.shape.Polygon;
 import javafx.scene.shape.Rectangle;
 import javafx.util.Duration;
-import javafx.beans.property.ReadOnlyStringWrapper;
-import src.market.MarketPriceService.Quote;
-import controller.TrendController.CropReport;
 
 import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.function.Supplier;
 import java.util.function.Function;
+import java.util.function.Supplier;
 
 public class DashboardView {
 
     private static final String LOGO_PATH = "assets/plm-logo-icon.png";
-
-    private static final String BACKGROUND_STYLE =
-        "-fx-background-color: linear-gradient(" +
-        "to bottom right, #080F0C, #10251A, #07100C);";
-
-    private static final String CARD_STYLE =
-        "-fx-background-color: rgba(20, 35, 27, 0.82);" +
-        "-fx-background-radius: 18;" +
-        "-fx-border-color: rgba(110, 190, 135, 0.25);" +
-        "-fx-border-radius: 18;" +
-        "-fx-border-width: 1;";
-
-    private static final String CARD_HOVER_STYLE =
-        "-fx-background-color: rgba(22, 40, 30, 0.88);" +
-        "-fx-background-radius: 18;" +
-        "-fx-border-color: rgba(110, 190, 135, 0.55);" +
-        "-fx-border-radius: 18;" +
-        "-fx-border-width: 1;";
-
-    private static final String MENU_BASE =
-        "-fx-background-color: rgba(28, 52, 38, 0.70);" +
-        "-fx-background-radius: 12;" +
-        "-fx-border-color: rgba(110, 190, 135, 0.28);" +
-        "-fx-border-radius: 12;" +
-        "-fx-text-fill: #DDEBDF;" +
-        "-fx-font-size: 15px;" +
-        "-fx-font-weight: bold;" +
-        "-fx-padding: 0 0 0 24;" +
-        "-fx-cursor: hand;";
-
-    private static final String MENU_HOVER =
-        "-fx-background-color: rgba(44, 164, 93, 0.30);" +
-        "-fx-background-radius: 12;" +
-        "-fx-border-color: #4BBE76;" +
-        "-fx-border-radius: 12;" +
-        "-fx-text-fill: white;" +
-        "-fx-font-size: 15px;" +
-        "-fx-font-weight: bold;" +
-        "-fx-padding: 0 0 0 24;" +
-        "-fx-cursor: hand;";
-
-    private static final String MENU_ACTIVE =
-        "-fx-background-color: #21834B;" +
-        "-fx-background-radius: 12;" +
-        "-fx-border-color: #4BBE76;" +
-        "-fx-border-radius: 12;" +
-        "-fx-text-fill: white;" +
-        "-fx-font-size: 15px;" +
-        "-fx-font-weight: bold;" +
-        "-fx-padding: 0 0 0 24;" +
-        "-fx-cursor: hand;" +
-        "-fx-effect: dropshadow(gaussian, rgba(40, 190, 100, 0.45), 18, 0.2, 0, 0);";
 
     private final StackPane shell;
     private final BorderPane root;
@@ -128,7 +67,7 @@ public class DashboardView {
         BorderPane.setMargin(root.getCenter(), new Insets(25, 0, 0, 0));
 
         shell = new StackPane(createGeometricBackground(), root);
-        shell.setStyle(BACKGROUND_STYLE);
+        shell.getStyleClass().add("dashboard-background");
 
         shell.sceneProperty().addListener((obs, oldScene, newScene) -> {
             if (newScene != null && !shown) {
@@ -303,7 +242,7 @@ public class DashboardView {
         nameCard.setPrefHeight(84);
         nameCard.setMinHeight(84);
         nameCard.setMaxWidth(Double.MAX_VALUE);
-        nameCard.setStyle(CARD_STYLE);
+        nameCard.getStyleClass().add("dashboard-card");
         nameCard.setEffect(cardShadow());
 
         HBox.setHgrow(nameCard, Priority.ALWAYS);
@@ -482,7 +421,7 @@ public class DashboardView {
         menu.setMinWidth(270);
         menu.setMaxWidth(270);
         menu.setAlignment(Pos.TOP_CENTER);
-        menu.setStyle(CARD_STYLE);
+        menu.getStyleClass().add("dashboard-card");
         menu.setEffect(cardShadow());
 
         menu.getChildren().addAll(
@@ -512,20 +451,15 @@ public class DashboardView {
         button.setMaxWidth(Double.MAX_VALUE);
         button.setPrefHeight(62);
         button.setAlignment(Pos.CENTER_LEFT);
-        button.setStyle(MENU_BASE);
+        button.getStyleClass().add("dashboard-menu-button");
 
         button.setOnMouseEntered(event -> {
-
-            if (button != activeMenuButton) {
-                button.setStyle(MENU_HOVER);
-            }
 
             hoverAnimate(button, 6, 1.0);
         });
 
         button.setOnMouseExited(event -> {
 
-            applyMenuStyle(button);
             hoverAnimate(button, 0, 1.0);
         });
 
@@ -578,7 +512,9 @@ public class DashboardView {
     }
 
     private void applyMenuStyle(Button button) {
-        button.setStyle(button == activeMenuButton ? MENU_ACTIVE : MENU_BASE);
+        button.pseudoClassStateChanged(
+            javafx.css.PseudoClass.getPseudoClass("dashboard-active"),
+            button == activeMenuButton);
     }
 
     private void setActiveMenuButton(Button button) {
@@ -591,109 +527,8 @@ public class DashboardView {
     // =====================================================
 
     private VBox createDashboardHome() {
-
-        Label title = new Label("INVENTORY OVERVIEW");
-
-        title.setStyle(
-            "-fx-font-family: 'Segoe UI';" +
-            "-fx-font-size: 36px;" +
-            "-fx-font-weight: bold;" +
-            "-fx-text-fill: #F2F7F3;" +
-            "-fx-effect: dropshadow(gaussian, rgba(40, 190, 100, 0.35), 18, 0.35, 0, 0);"
-        );
-
-        Label subtitle = new Label(
-            "Your crops and farm materials at a glance."
-        );
-
-        subtitle.setStyle(
-            "-fx-font-size: 15px;" +
-            "-fx-text-fill: #A2B5A8;"
-        );
-
-        Rectangle accent = new Rectangle(65, 3);
-        accent.setFill(Color.web("#4BBE76"));
-
-        VBox heading = new VBox(8, title, subtitle, accent);
-        heading.setAlignment(Pos.CENTER_LEFT);
-
-        VBox cropInventory = createTableCard(
-            "CROP INVENTORY TABLE", AppContext.get().inventory().crops(),
-            "Crop", "Starting Quantity", "Current Quantity", "Unit"
-        );
-
-        VBox materialInventory = createTableCard(
-            "FARM MATERIALS TABLE", AppContext.get().inventory().materials(),
-            "Material", "Quantity", "Unit", "Cost"
-        );
-
-        VBox.setVgrow(cropInventory, Priority.ALWAYS);
-        VBox.setVgrow(materialInventory, Priority.ALWAYS);
-
-        VBox content = new VBox(22);
-
-        content.setPadding(new Insets(0, 0, 0, 0));
-        content.setAlignment(Pos.TOP_LEFT);
-
-        content.getChildren().addAll(
-            heading,
-            cropInventory,
-            materialInventory
-        );
-
-        entrance(heading, 160);
-        entrance(cropInventory, 260);
-        entrance(materialInventory, 360);
-
-        return content;
-    }
-
-    // Live inventory table inside the original dashboard card.
-    private VBox createTableCard(String titleText, List<controller.InventoryController.ItemRow> rows, String... columns) {
-
-        Circle dot = new Circle(4);
-        dot.setFill(Color.web("#55C47D"));
-        dot.setEffect(new DropShadow(12, Color.web("#25A85A")));
-
-        Label title = new Label(titleText);
-
-        title.setStyle(
-            "-fx-font-size: 15px;" +
-            "-fx-font-weight: bold;" +
-            "-fx-text-fill: #F0F5F0;"
-        );
-
-        HBox titleRow = new HBox(10, dot, title);
-        titleRow.setAlignment(Pos.CENTER_LEFT);
-
-        javafx.scene.control.TableView<controller.InventoryController.ItemRow> body = new javafx.scene.control.TableView<>();
-        body.setPlaceholder(new Label("No items yet. Add them through Inventory."));
-        body.setColumnResizePolicy(javafx.scene.control.TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
-        body.setPrefHeight(210);
-        boolean crops = titleText.startsWith("CROP");
-        List<java.util.function.Function<controller.InventoryController.ItemRow,String>> values = crops
-                ? List.of(row -> row.name(), row -> Integer.toString(row.startingQuantity()), row -> Integer.toString(row.quantity()), row -> row.unit())
-                : List.of(row -> row.name(), row -> Integer.toString(row.quantity()), row -> row.unit(), row -> String.format("₱%.2f",row.price()));
-        for (int i = 0; i < columns.length; i++) {
-            var value = values.get(i);
-            javafx.scene.control.TableColumn<controller.InventoryController.ItemRow,String> column = new javafx.scene.control.TableColumn<>(columns[i]);
-            column.setCellValueFactory(cell -> new javafx.beans.property.ReadOnlyStringWrapper(value.apply(cell.getValue())));
-            body.getColumns().add(column);
-        }
-        body.getItems().setAll(rows);
-        body.setStyle("-fx-base: #14231B; -fx-control-inner-background: #14231B; -fx-text-background-color: #F0F5F0; -fx-accent: #21834B;");
-        VBox.setVgrow(body, Priority.ALWAYS);
-
-        VBox card = new VBox(16, titleRow, body);
-        card.setPadding(new Insets(24));
-        card.setMinHeight(170);
-        card.setStyle(CARD_STYLE);
-        card.setEffect(cardShadow());
-
-        card.setOnMouseEntered(event -> card.setStyle(CARD_HOVER_STYLE));
-        card.setOnMouseExited(event -> card.setStyle(CARD_STYLE));
-
-        return card;
+        return new InventoryOverviewView(AppContext.get().inventory(), this::entrance)
+            .createPanel();
     }
 
     // =====================================================
@@ -701,103 +536,10 @@ public class DashboardView {
     // =====================================================
 
     private Parent createTrendDashboard() {
-        Label title = new Label("CROP TRENDS & MARKET PRICES");
-        title.getStyleClass().add("plm-heading");
-        Label subtitle = new Label("A quick look at sales performance and recent market observations.");
-        subtitle.getStyleClass().add("plm-hint");
-
-        VBox trendPreview = createTrendPreview();
-        VBox marketPreview = createMarketPreview();
-        HBox previews = new HBox(20, trendPreview, marketPreview);
-        HBox.setHgrow(trendPreview, Priority.ALWAYS);
-        HBox.setHgrow(marketPreview, Priority.ALWAYS);
-        trendPreview.setMaxWidth(Double.MAX_VALUE);
-        marketPreview.setMaxWidth(Double.MAX_VALUE);
-
-        VBox content = new VBox(18, title, subtitle, previews);
-        content.setPadding(new Insets(24));
-        content.getStyleClass().add("plm-card");
-        VBox.setVgrow(previews, Priority.ALWAYS);
+        VBox content = new TrendOverviewView(
+            AppContext.get().trends(), AppContext.get().market(),
+            this::showFullTrend, this::showMarketPrices).createPanel();
         return createFeaturePage(content, this::showDashboardHome, "← BACK TO DASHBOARD");
-    }
-
-    private VBox createTrendPreview() {
-        Label title = new Label("SALES TREND");
-        title.getStyleClass().add("plm-caption");
-        Label chartTitle = new Label("TOP CROPS BY UNITS SOLD");
-        chartTitle.getStyleClass().add("plm-hint");
-        BarChart<String, Number> chart = new BarChart<>(new CategoryAxis(), new NumberAxis());
-        chart.setLegendVisible(false);
-        chart.setAnimated(false);
-        chart.setPrefHeight(220);
-        chart.setMinHeight(180);
-        chart.setTitle(null);
-
-        List<CropReport> reports = AppContext.get().trends().reports(null);
-        XYChart.Series<String, Number> series = new XYChart.Series<>();
-        reports.stream()
-            .sorted((a, b) -> Integer.compare(b.sold(), a.sold()))
-            .limit(5)
-            .forEach(report -> series.getData().add(
-                new XYChart.Data<>(report.name(), report.sold())));
-        chart.getData().setAll(series);
-
-        TableView<CropReport> table = new TableView<>();
-        table.setPlaceholder(new Label("Record crop sales to see the trend."));
-        table.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
-        table.setPrefHeight(170);
-        table.setMinHeight(130);
-        table.getColumns().add(previewColumn("Crop", CropReport::name));
-        table.getColumns().add(previewColumn("Sold", r -> Integer.toString(r.sold())));
-        table.getColumns().add(previewColumn("Sold share", r -> String.format("%.1f%%", r.ratio())));
-        table.getItems().setAll(reports.stream().limit(5).toList());
-
-        Button fullTrend = new Button("VIEW FULL TREND →");
-        fullTrend.getStyleClass().add("plm-button");
-        HBox action = new HBox(fullTrend);
-        action.setAlignment(Pos.CENTER_RIGHT);
-        fullTrend.setOnAction(event -> showFullTrend());
-
-        VBox card = new VBox(12, title, chartTitle, chart, table, action);
-        card.setPadding(new Insets(18));
-        card.getStyleClass().add("plm-inset");
-        VBox.setVgrow(chart, Priority.ALWAYS);
-        VBox.setVgrow(table, Priority.ALWAYS);
-        return card;
-    }
-
-    private VBox createMarketPreview() {
-        Label title = new Label("LATEST 10 MARKET PRICE OBSERVATIONS");
-        title.getStyleClass().add("plm-caption");
-        TableView<Quote> table = new TableView<>();
-        table.setPlaceholder(new Label("No market observations yet."));
-        table.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
-        table.setPrefHeight(330);
-        table.getColumns().add(previewColumn("Crop", Quote::crop));
-        table.getColumns().add(previewColumn("Price", q -> String.format("₱%.2f / %s", q.price(), q.unit())));
-        table.getColumns().add(previewColumn("Date", q -> q.date().toString()));
-        table.getItems().setAll(AppContext.get().market().all().stream().limit(10).toList());
-
-        Button record = new Button("＋ RECORD OBSERVATION");
-        record.getStyleClass().add("plm-button");
-        record.setOnAction(event -> showMarketPrices());
-
-        HBox footer = new HBox(record);
-        footer.setAlignment(Pos.CENTER_RIGHT);
-
-        VBox card = new VBox(14, title, table, footer);
-        card.setPadding(new Insets(18));
-        card.getStyleClass().add("plm-inset");
-        VBox.setVgrow(table, Priority.ALWAYS);
-        return card;
-    }
-
-    private <T> TableColumn<T, String> previewColumn(String title,
-            Function<T, String> value) {
-        TableColumn<T, String> column = new TableColumn<>(title);
-        column.setCellValueFactory(cell ->
-            new ReadOnlyStringWrapper(value.apply(cell.getValue())));
-        return column;
     }
 
     private void showFullTrend() {
