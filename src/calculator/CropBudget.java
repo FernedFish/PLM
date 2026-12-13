@@ -58,6 +58,23 @@ public class CropBudget {
         return id;
     }
 
+    /** Returns a detached copy of this budget and its material entries. */
+    public CropBudget copy() {
+        CropBudget copy = new CropBudget(id, cropName);
+        if (cropId != null) copy.bindToCrop(cropId);
+        if (q != null) copy.setQ(q);
+        copy.setLaborCost(laborCost);
+        copy.setWaterCost(waterCost);
+        copy.setOtherCost(otherCost);
+        if (expectedYield != 0) copy.setExpectedYield(expectedYield);
+        copy.setRetailPrice(retailPrice);
+        copy.setWholesalePrice(wholesalePrice);
+        for (MaterialUsage material : materials) {
+            copy.addMaterial(material.name(), material.quantity(), material.unit(), material.unitPrice());
+        }
+        return copy;
+    }
+
     // quarter
 
     /** Assigns the quarter covered by this budget. */
@@ -169,7 +186,7 @@ public class CropBudget {
 
     public void setExpectedYield(double value) {
 
-        if (value <= 0) {
+        if (!Double.isFinite(value) || value <= 0) {
             throw new IllegalArgumentException(
                     "Expected yield must be greater than zero."
             );
@@ -207,9 +224,9 @@ public class CropBudget {
             String label
     ) {
 
-        if (value < 0) {
+        if (!Double.isFinite(value) || value < 0) {
             throw new IllegalArgumentException(
-                    label + " cannot be negative."
+                    label + " must be a nonnegative finite number."
             );
         }
 
@@ -228,14 +245,14 @@ public class CropBudget {
             if (name == null || name.isBlank()) {
                 throw new IllegalArgumentException("Material name is required.");
             }
-            if (quantity <= 0) {
+            if (!Double.isFinite(quantity) || quantity <= 0) {
                 throw new IllegalArgumentException("Material quantity must be greater than zero.");
             }
             if (unit == null || unit.isBlank()) {
                 throw new IllegalArgumentException("Material unit is required.");
             }
-            if (unitPrice < 0) {
-                throw new IllegalArgumentException("Material price cannot be negative.");
+            if (!Double.isFinite(unitPrice) || unitPrice < 0) {
+                throw new IllegalArgumentException("Material price must be a nonnegative finite number.");
             }
             name = name.trim();
             unit = unit.trim();

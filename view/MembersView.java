@@ -5,9 +5,9 @@ import javafx.geometry.Pos;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.control.ScrollPane;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
-import javafx.scene.layout.HBox;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.TilePane;
 import javafx.scene.layout.VBox;
@@ -15,18 +15,27 @@ import javafx.scene.effect.DropShadow;
 import javafx.scene.paint.Color;
 import javafx.scene.text.TextAlignment;
 import javafx.stage.Modality;
+import javafx.stage.Screen;
 import javafx.stage.Stage;
 import javafx.stage.Window;
+import javafx.geometry.Rectangle2D;
 
 import java.io.File;
-import java.util.ArrayList;
-import java.util.List;
+import java.util.Map;
 
 public class MembersView {
 
     private static final String BACKGROUND_STYLE =
         "-fx-background-color: linear-gradient(" +
         "to bottom right, #080F0C, #10251A, #07100C);";
+
+    private static final Map<String, String> MEMBER_BY_PHOTO = Map.of(
+        "01-photo.png", "Glaiza Nicole Rico",
+        "02-photo.png", "Nelson John Immanuel Larena",
+        "03-photo.png", "Team Lead - Joshua Pabualan",
+        "04-photo.png", "Ronzel Judiadan",
+        "5-photo.jpg", "Rafael Victoriano"
+    );
 
     public void showTeamPopup(Window owner) {
 
@@ -78,11 +87,15 @@ public class MembersView {
         heading.setMaxWidth(Double.MAX_VALUE);
 
         // PHOTO GRID
-        VBox photoGrid = new VBox();
+        TilePane photoGrid = new TilePane();
         photoGrid.setAlignment(Pos.CENTER);
-        photoGrid.setMaxWidth(Double.MAX_VALUE);
+        photoGrid.setTileAlignment(Pos.CENTER);
+        photoGrid.setHgap(18);
+        photoGrid.setVgap(18);
+        photoGrid.setPrefColumns(3);
+        photoGrid.setPrefTileWidth(358);
+        photoGrid.setMinWidth(0);
         photoGrid.setPadding(new Insets(8));
-        List<VBox> photoCards = new ArrayList<>();
 
         // PHOTO FOLDER
         File photoFolder = new File("assets/team-photos");
@@ -103,21 +116,11 @@ public class MembersView {
         // LOAD AND DISPLAY PHOTOS
         if (photos != null && photos.length > 0) {
 
-            List<String> memberNames = List.of(
-                "Glaiza Nicole Rico",
-                "Nelson John Immanuel Larena",
-                "Team Lead - Joshua Pabualan",
-                "Ronzel Judiadan",
-                "Rafael Victoriano"
-            );
-
             java.util.Arrays.sort(photos, (a, b) ->
                 a.getName().compareToIgnoreCase(b.getName())
             );
 
-            for (int photoIndex = 0; photoIndex < photos.length; photoIndex++) {
-
-                File photo = photos[photoIndex];
+            for (File photo : photos) {
 
                 Image image = new Image(
                     photo.toURI().toString(),
@@ -152,9 +155,7 @@ public class MembersView {
                     imageFrame.setEffect(new DropShadow(18, Color.rgb(0, 0, 0, 0.35)));
 
                     Label memberName = new Label(
-                        photoIndex < memberNames.size()
-                            ? memberNames.get(photoIndex)
-                            : "PLM Team Member"
+                        MEMBER_BY_PHOTO.getOrDefault(photo.getName().toLowerCase(), "PLM Team Member")
                     );
                     memberName.setWrapText(true);
                     memberName.setMaxWidth(340);
@@ -169,46 +170,37 @@ public class MembersView {
                     VBox photoCard = new VBox(10, imageFrame, memberName);
                     photoCard.setAlignment(Pos.CENTER);
                     photoCard.setPrefWidth(358);
-                    photoCards.add(photoCard);
+                    photoGrid.getChildren().add(photoCard);
                 }
             }
         }
 
-        if (photoCards.size() == 5) {
-            VBox left = new VBox(18, photoCards.get(0), photoCards.get(1));
-            VBox right = new VBox(18, photoCards.get(3), photoCards.get(4));
-            left.setAlignment(Pos.CENTER);
-            right.setAlignment(Pos.CENTER);
-
-            HBox lineup = new HBox(18, left, photoCards.get(2), right);
-            lineup.setAlignment(Pos.CENTER);
-            photoGrid.getChildren().add(lineup);
-        } else if (!photoCards.isEmpty()) {
-            TilePane fallbackGrid = new TilePane();
-            fallbackGrid.setHgap(18);
-            fallbackGrid.setVgap(18);
-            fallbackGrid.setPrefColumns(3);
-            fallbackGrid.setTileAlignment(Pos.CENTER);
-            fallbackGrid.setAlignment(Pos.CENTER);
-            fallbackGrid.getChildren().addAll(photoCards);
-            photoGrid.getChildren().add(fallbackGrid);
-        }
-
         // MAIN LAYOUT
+        ScrollPane gallery = new ScrollPane(photoGrid);
+        gallery.setFitToWidth(true);
+        gallery.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+        gallery.setStyle("-fx-background: transparent; -fx-background-color: transparent;");
         VBox content = new VBox(
             22,
             heading,
-            photoGrid
+            gallery
         );
 
         content.setPadding(new Insets(30, 38, 30, 38));
         content.setAlignment(Pos.TOP_CENTER);
         content.setStyle(BACKGROUND_STYLE);
+        VBox.setVgrow(gallery, javafx.scene.layout.Priority.ALWAYS);
 
-        Scene scene = new Scene(content, 1240, 900);
+        Screen screen = owner == null ? Screen.getPrimary() :
+            Screen.getScreensForRectangle(owner.getX(), owner.getY(), owner.getWidth(), owner.getHeight())
+                .stream().findFirst().orElse(Screen.getPrimary());
+        Rectangle2D bounds = screen.getVisualBounds();
+        Scene scene = new Scene(content,
+            Math.min(1240, bounds.getWidth() - 40),
+            Math.min(900, bounds.getHeight() - 40));
 
         popup.setScene(scene);
-        popup.setResizable(false);
+        popup.setResizable(true);
         popup.show();
     }
 

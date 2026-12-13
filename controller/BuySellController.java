@@ -97,8 +97,8 @@ public final class BuySellController {
                 throw new IllegalArgumentException("Please choose an item.");
             }
 
-            int quantity = parseQuantity(quantityText);
-            double price = parsePrice(priceText);
+            int quantity = NumberParser.quantity(quantityText);
+            double price = NumberParser.price(priceText);
 
             StockTransaction txn = (type == TransactionType.BUY)
                     ? service.buySupply(itemName, quantity, price)
@@ -122,35 +122,6 @@ public final class BuySellController {
             // The backend already writes readable messages, e.g. "Not enough Rice in stock."
             return new Result(false, e.getMessage(), List.of(), false);
         }
-    }
-
-    // ----- turning text into numbers -----
-
-    private static int parseQuantity(String text) {
-        try {
-            return Integer.parseInt(clean(text));
-        } catch (NumberFormatException e) {
-            throw new IllegalArgumentException("Quantity must be a whole number.");
-        }
-    }
-
-    private static double parsePrice(String text) {
-        try {
-            double value = Double.parseDouble(clean(text));
-
-            // "NaN" and "Infinity" parse fine but would pass the backend's "< 0" check.
-            if (!Double.isFinite(value)) {
-                throw new NumberFormatException();
-            }
-
-            return value;
-        } catch (NumberFormatException e) {
-            throw new IllegalArgumentException("Price must be a valid number.");
-        }
-    }
-
-    private static String clean(String text) {
-        return text == null ? "" : text.trim().replace(",", "");
     }
 
     private static ItemRow toRow(InventoryItem item) {

@@ -30,8 +30,11 @@ public record StockTransaction(
         if (quantity <= 0) {
             throw new IllegalArgumentException("Quantity must be greater than zero.");
         }
-        if (unitPrice < 0) {
-            throw new IllegalArgumentException("Unit price cannot be negative.");
+        if (!Double.isFinite(unitPrice) || unitPrice < 0) {
+            throw new IllegalArgumentException("Unit price must be a nonnegative finite number.");
+        }
+        if (netProfit != null && !Double.isFinite(netProfit)) {
+            throw new IllegalArgumentException("Net profit must be finite.");
         }
         if (recordedAt == null) {
             throw new IllegalArgumentException("Transaction date is required.");
