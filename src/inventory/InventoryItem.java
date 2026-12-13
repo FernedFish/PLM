@@ -80,6 +80,11 @@ public final class InventoryItem {
         return price;
     }
 
+    /** Returns a detached copy with the same identity and values. */
+    public InventoryItem copy() {
+        return new InventoryItem(id, name, type, startingQuantity, currentQuantity, unit, price);
+    }
+
     /** Increases stock by a positive whole-number quantity. */
     public void addStock(int quantity) {
         requirePositiveQuantity(quantity);
@@ -101,9 +106,9 @@ public final class InventoryItem {
 
     /** Updates the per-unit price after validating it is nonnegative. */
     public void setPrice(double price) {
-        if (price < 0) {
+        if (!Double.isFinite(price) || price < 0) {
             throw new IllegalArgumentException(
-                    "Price cannot be negative.");
+                    "Price must be a nonnegative finite number.");
         }
 
         this.price = price;
@@ -145,9 +150,9 @@ public final class InventoryItem {
                     "Starting quantity cannot be negative.");
         }
 
-        if (price < 0) {
+        if (!Double.isFinite(price) || price < 0) {
             throw new IllegalArgumentException(
-                    "Price cannot be negative.");
+                    "Price must be a nonnegative finite number.");
         }
     }
 }
