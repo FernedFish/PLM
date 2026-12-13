@@ -16,6 +16,7 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.Base64;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -27,6 +28,9 @@ public final class CsvStore {
             "id,itemId,itemName,type,quantity,unitPrice,netProfit,pricingStrategy,recordedAt,relatedCropName";
     private static final String BUDGETS =
             "kind,id,cropName,quarter,laborCost,waterCost,otherCost,expectedYield,retailPrice,wholesalePrice,materialName,materialQuantity,materialUnit,materialUnitPrice,cropId";
+    private static final String PENDING_STATE = ".pending-state";
+    private static final List<String> STATE_FILES = List.of(
+            "items.csv", "archived_items.csv", "transactions.csv", "budgets.csv");
     private final Path directory;
 
     /** Opens the data directory and creates the application's CSV tables if needed. */
@@ -35,6 +39,7 @@ public final class CsvStore {
         this.directory = directory;
         try {
             Files.createDirectories(directory);
+            recoverPendingState();
             initialize("items.csv", ITEMS);
             initialize("archived_items.csv", ITEMS);
             initialize("transactions.csv", TRANSACTIONS);
@@ -114,17 +119,25 @@ public final class CsvStore {
 
     /** Converts items into CSV rows and replaces the selected item table. */
     private void saveItemsFile(String file, List<InventoryItem> items) {
+        write(file, ITEMS, itemRows(items));
+    }
+
+    private static List<List<String>> itemRows(List<InventoryItem> items) {
         List<List<String>> rows = new ArrayList<>();
         for (InventoryItem item : items) {
             rows.add(List.of(item.getId(), item.getType().name(), item.getName(),
                     item.getUnit(), Integer.toString(item.getStartingQuantity()),
                     Integer.toString(item.getCurrentQuantity()), Double.toString(item.getPrice())));
         }
-        write(file, ITEMS, rows);
+        return rows;
     }
 
     /** Replaces the persisted transaction history with the supplied records. */
     public void saveTransactions(List<StockTransaction> transactions) {
+        write("transactions.csv", TRANSACTIONS, transactionRows(transactions));
+    }
+
+    private static List<List<String>> transactionRows(List<StockTransaction> transactions) {
         List<List<String>> rows = new ArrayList<>();
         for (StockTransaction transaction : transactions) {
             rows.add(List.of(transaction.id(), transaction.itemId(), transaction.itemName(),
@@ -134,11 +147,15 @@ public final class CsvStore {
                     transaction.pricingStrategyName(), transaction.recordedAt().toString(),
                     transaction.relatedCropName() == null ? "" : transaction.relatedCropName()));
         }
-        write("transactions.csv", TRANSACTIONS, rows);
+        return rows;
     }
 
     /** Writes each budget and its material usage as related CSV rows. */
     public void saveBudgets(List<CropBudget> budgets) {
+        write("budgets.csv", BUDGETS, budgetRows(budgets));
+    }
+
+    private static List<List<String>> budgetRows(List<CropBudget> budgets) {
         List<List<String>> rows = new ArrayList<>();
         for (CropBudget budget : budgets) {
             rows.add(List.of("BUDGET", budget.getId(), budget.getCropName(),
@@ -154,7 +171,59 @@ public final class CsvStore {
                         Double.toString(material.unitPrice()), ""));
             }
         }
-        write("budgets.csv", BUDGETS, rows);
+        return rows;
+    }
+
+    /** Commits all farm tables as one recoverable snapshot. The journal is the commit point. */
+    public synchronized void saveState(List<InventoryItem> items, List<InventoryItem> archived,
+                                       List<StockTransaction> transactions, List<CropBudget> budgets) {
+        Map<String, String> contents = new LinkedHashMap<>();
+        
+        contents.put("items.csv", render(ITEMS, itemRows(items)));
+        contents.put("archived_items.csv", render(ITEMS, itemRows(archived)));
+        contents.put("transactions.csv", render(TRANSACTIONS, transactionRows(transactions)));
+        contents.put("budgets.csv", render(BUDGETS, budgetRows(budgets)));
+
+        StringBuilder journal = new StringBuilder();
+        for (var entry : contents.entrySet()) {
+            journal.append(entry.getKey()).append('\t').append(Base64.getEncoder()
+                    .encodeToString(entry.getValue().getBytes(StandardCharsets.UTF_8))).append('\n');
+        }
+        atomicWrite(PENDING_STATE, journal.toString());
+        try {
+            applyState(contents);
+        } catch (UncheckedIOException error) {
+            // The journal is durable. A later load or startup will finish the projection.
+        }
+    }
+
+    private void recoverPendingState() throws IOException {
+        Path journal = directory.resolve(PENDING_STATE);
+        if (!Files.exists(journal)) return;
+        List<String> lines = Files.readAllLines(journal, StandardCharsets.UTF_8);
+        if (lines.size() != STATE_FILES.size()) throw new IOException("Invalid pending farm state.");
+        Map<String, String> contents = new LinkedHashMap<>();
+        for (int index = 0; index < lines.size(); index++) {
+            String[] parts = lines.get(index).split("\\t", 2);
+            if (parts.length != 2 || !parts[0].equals(STATE_FILES.get(index))) {
+                throw new IOException("Invalid pending farm state.");
+            }
+            try {
+                contents.put(parts[0], new String(Base64.getDecoder().decode(parts[1]), StandardCharsets.UTF_8));
+            } catch (IllegalArgumentException error) {
+                throw new IOException("Invalid pending farm state.", error);
+            }
+        }
+        applyState(contents);
+    }
+
+    private void applyState(Map<String, String> contents) {
+        for (var entry : contents.entrySet()) atomicWrite(entry.getKey(), entry.getValue());
+        try {
+            Files.deleteIfExists(directory.resolve(PENDING_STATE));
+        } catch (IOException error) {
+            // Replaying the same committed snapshot on startup is safe.
+        }
     }
 
     /** Loads a generic CSV table, creating it with the expected header when absent. */
@@ -180,6 +249,7 @@ public final class CsvStore {
     /** Reads and validates a table's header, row widths, and legacy budget format. */
     private List<List<String>> read(String file, String header, int columns) {
         try {
+            recoverPendingState();
             List<String> lines = Files.readAllLines(directory.resolve(file), StandardCharsets.UTF_8);
             boolean legacyBudget = file.equals("budgets.csv") && !lines.isEmpty()
                     && lines.get(0).equals(header.replace(",cropId", ""));
@@ -203,6 +273,10 @@ public final class CsvStore {
 
     /** Writes rows as escaped CSV and atomically replaces the destination when possible. */
     private void write(String file, String header, List<List<String>> rows) {
+        atomicWrite(file, render(header, rows));
+    }
+
+    private static String render(String header, List<List<String>> rows) {
         StringBuilder content = new StringBuilder(header).append(System.lineSeparator());
         for (List<String> row : rows) {
             for (int index = 0; index < row.size(); index++) {
@@ -215,9 +289,14 @@ public final class CsvStore {
             }
             content.append(System.lineSeparator());
         }
+        return content.toString();
+    }
+
+    private void atomicWrite(String file, String content) {
         Path target = directory.resolve(file);
+        Path temporary = null;
         try {
-            Path temporary = Files.createTempFile(directory, file, ".tmp");
+            temporary = Files.createTempFile(directory, file, ".tmp");
             Files.writeString(temporary, content, StandardCharsets.UTF_8);
             try {
                 Files.move(temporary, target, StandardCopyOption.REPLACE_EXISTING,
@@ -227,6 +306,11 @@ public final class CsvStore {
             }
         } catch (IOException error) {
             throw new UncheckedIOException("Could not save " + file, error);
+        } finally {
+            if (temporary != null) {
+                try { Files.deleteIfExists(temporary); }
+                catch (IOException ignored) { /* A failed temporary-file cleanup does not change the saved data. */ }
+            }
         }
     }
 
