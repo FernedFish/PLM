@@ -1,7 +1,7 @@
 # iml
-.iml
+*.iml
 # xml
-.xml
+*.xml
 # .vscode
 .vscode/
 # .idea
