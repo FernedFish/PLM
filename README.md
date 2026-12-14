@@ -70,11 +70,25 @@ New-Item -ItemType Directory -Force -Path out/app | Out-Null
 
 ### Using VS Code
 
-1. Install the **Extension Pack for Java**.
+1. Install the **Extension Pack for Java** and open the repository folder in VS Code.
+2. On a fresh clone, copy the supplied examples into a local `.vscode/`
+   folder. In PowerShell, run this from the project root:
 
-2. Configure the JSON files in `.vscode/` path to your JavaFX SDK, since each clone needs its
-own local JavaFX paths.
-3. Open Run and Debug and start Run PLM.
+   ```powershell
+   New-Item -ItemType Directory -Force -Path .vscode | Out-Null
+   Copy-Item -Path .vscode.example\*.json -Destination .vscode
+   ```
+
+3. Be guided by the `.vscode.example/` Edit `.vscode/settings.json`: replace `C:/path/to/jdk-27` with your JDK
+   directory and `C:/path/to/javafx-sdk-27.0.1.1/lib/*.jar` with the JavaFX
+   SDK's `lib` directory and `*.jar` pattern. 
+   
+   Edit `.vscode/launch.json` so
+   its `--module-path` points to that same JavaFX `lib` directory without
+   `*.jar`. Use forward slashes in these JSON paths, including on Windows.
+4. Open **Run and Debug** and select **Run PLM with JavaFX**. The launch
+   configuration starts in the repository root so the app can read `assets/`
+   and `data/`.
 
 ## Program Structure
 
@@ -108,11 +122,10 @@ the view to display.
 
 ## Testing
 
-From the project root, run the suite with your JDK path:
+The JUnit Jupiter JAR is included in `lib/`. After the VS Code setup above,
+use its **Testing** panel to run the tests. To run them from PowerShell,
+install `rg` (ripgrep) and make sure it is on `PATH`, then use your JDK path:
 
 ```powershell
 .\tests\run-checks.ps1 -JdkDirectory 'C:\path\to\jdk-27'
 ```
-
-VS Code's **Testing** panel can run the tests after installing the Java Test
-Runner extension and configuring the local JDK and JavaFX libraries.

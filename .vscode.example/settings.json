@@ -1,0 +1,22 @@
+{
+  "java.project.sourcePaths": [
+    "."
+  ],
+  "java.project.resourceFilters": [
+    "out"
+  ],
+  "java.import.exclusions": [
+    "**/out/**"
+  ],
+  "java.project.referencedLibraries": [
+    "lib/**/*.jar",
+    "C:/path/to/javafx-sdk-27.0.1.1/lib/*.jar"
+  ],
+  "java.configuration.runtimes": [
+    {
+      "name": "JavaSE-27",
+      "path": "C:/path/to/jdk-27",
+      "default": true
+    }
+  ]
+}
